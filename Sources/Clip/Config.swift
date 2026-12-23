@@ -1,0 +1,31 @@
+// The shortcuts and limits. Change them here; there is no settings window.
+
+import Carbon.HIToolbox
+import ClipCore
+
+enum Config {
+    static let windowShortcuts: [(Shortcut, WindowAction)] = [
+        (Shortcut(key: kVK_UpArrow, modifiers: controlKey | optionKey), .maximize),
+        (Shortcut(key: kVK_DownArrow, modifiers: controlKey | optionKey), .centerTwoThirds),
+        (Shortcut(key: kVK_LeftArrow, modifiers: controlKey | optionKey), .previousDisplay),
+        (Shortcut(key: kVK_RightArrow, modifiers: controlKey | optionKey), .nextDisplay),
+    ]
+
+    /// Seconds to wait for an app that doesn't answer a window request.
+    static let windowTimeout: Float = 1
+
+    static let historyShortcut = Shortcut(key: kVK_ANSI_V, modifiers: optionKey | cmdKey)
+
+    /// The history pastes when these keys are up again: the modifiers of `historyShortcut`.
+    static let historyModifiers: CGEventFlags = [.maskAlternate, .maskCommand]
+
+    static let history = Limits(texts: 40, images: 20, imageBytes: 200_000_000)
+    static let longestText = 1_000_000
+
+    /// Seconds between two looks at the clipboard's change counter.
+    static let clipboardInterval = 0.5
+
+    /// Seconds between the pastes of a mix of texts and images. The app in front must read the
+    /// clipboard in this time, because the next paste replaces it.
+    static let pasteInterval = 0.3
+}
