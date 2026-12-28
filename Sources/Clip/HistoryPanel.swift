@@ -1,5 +1,6 @@
 // The history window and its keys. `press` is the shortcut: it opens the window, then goes down one
 // row per press. When the modifier keys are up again, `onChoose` gets the entries to paste.
+// `onFavorites` gets the favorites when the window closes, if they changed.
 
 import AppKit
 import Carbon.HIToolbox
@@ -8,21 +9,24 @@ import ClipCore
 @MainActor
 final class HistoryPanel {
     var onChoose: ([Entry]) -> Void = { _ in }
+    var onFavorites: (Favorites, _ thumbnails: [Entry.ID: CGImage]) -> Void = { _, _ in }
     private let model = HistoryModel()
     private var panel: KeyPanel?
     private var releaseTimer: Timer?
+    private var oldFavorites = Favorites()
 
-    func press(entries: [Entry], thumbnails: [Entry.ID: CGImage]) {
+    func press(history: [Entry], favorites: Favorites, thumbnails: [Entry.ID: CGImage]) {
         if panel != nil {
             model.picker.move(by: 1)
         } else {
-            open(entries: entries, thumbnails: thumbnails)
+            oldFavorites = favorites
+            model.picker = Picker(history: history, favorites: favorites)
+            model.thumbnails = thumbnails
+            open()
         }
     }
 
-    private func open(entries: [Entry], thumbnails: [Entry.ID: CGImage]) {
-        model.picker = Picker(entries: entries)
-        model.thumbnails = thumbnails
+    private func open() {
         let panel = KeyPanel(content: HistoryView.host(model))
         panel.onKey = { [weak self] in self?.handle(key: $0) ?? false }
         // `NSScreen.main` is the screen with the keyboard focus.
@@ -51,7 +55,10 @@ final class HistoryPanel {
         releaseTimer = nil
         panel?.orderOut(nil)
         panel = nil
-        model.picker = Picker(entries: [])
+        if model.picker.favorites != oldFavorites {
+            onFavorites(model.picker.favorites, model.thumbnails)
+        }
+        model.picker = Picker()
         model.thumbnails = [:]
     }
 
@@ -62,25 +69,23 @@ final class HistoryPanel {
     }
 
     private func handle(key: Int) -> Bool {
+        let inFavorites = model.picker.list == .favorites
         switch key {
+        case kVK_LeftArrow where inFavorites: model.picker.moveFavorite(by: -1)
+        case kVK_RightArrow where inFavorites: model.picker.moveFavorite(by: 1)
         case kVK_DownArrow: model.picker.move(by: 1)
         case kVK_UpArrow: model.picker.move(by: -1)
         case kVK_RightArrow: model.picker.mark()
         case kVK_LeftArrow: model.picker.unmark()
+        case Config.favoriteKey.key: model.picker.toggleFavorite()
+        case Config.listKey.key: model.picker.switchList()
         case kVK_Return, kVK_ANSI_KeypadEnter: choose()
         // Opt+Cmd+Esc is Force Quit in macOS, so C closes the window too.
         case kVK_ANSI_C, kVK_Escape: close()
-        default:
-            guard let row = Self.numberKeys.firstIndex(of: key) else { return false }
-            if model.picker.choose(row) { choose() }
+        default: return false
         }
         return true
     }
-
-    private static let numberKeys = [
-        kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7,
-        kVK_ANSI_8, kVK_ANSI_9,
-    ]
 }
 
 /// Takes the keyboard while the app in front stays in front.

@@ -34,7 +34,10 @@ func writePreview(to folder: String) -> Bool {
 
     let model = HistoryModel()
     model.thumbnails = thumbnails
-    model.picker = Picker(entries: history.entries)
+    model.picker = Picker(history: history.entries)
+    model.picker.move(by: 6)
+    model.picker.toggleFavorite()
+    model.picker.move(by: -6)
     model.picker.mark()
     model.picker.move(by: 2)
     model.picker.mark()

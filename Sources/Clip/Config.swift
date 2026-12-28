@@ -22,6 +22,11 @@ enum Config {
     /// The history pastes when these keys are up again: the modifiers of `historyShortcut`.
     static let historyModifiers: CGEventFlags = [.maskAlternate, .maskCommand]
 
+    /// Keys in the open history, pressed with `historyModifiers`. macOS keeps some of these for itself:
+    /// Tab (switch apps), Esc (Force Quit), D (show or hide the Dock) and Space (search in Finder).
+    static let favoriteKey = (key: kVK_ANSI_S, name: "S")
+    static let listKey = (key: kVK_ANSI_F, name: "F")
+
     static let history = Limits(texts: 40, images: 20, imageBytes: 200_000_000)
     static let longestText = 1_000_000
 

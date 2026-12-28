@@ -19,6 +19,7 @@
 - **History:** the last 40 texts and 20 images you copied, with a large preview.
 - **Several at once:** mark texts and screenshots, then paste them all in order, for example into a
   coding assistant in the terminal.
+- **Favorites:** keep the texts and images you use often, also after a restart.
 - **Windows:** maximize, center, or move a window to another display.
 
 ## Install
@@ -55,7 +56,9 @@ Hold <kbd>Option</kbd> <kbd>Command</kbd> and press <kbd>V</kbd>. Keep the two k
 | <kbd>↑</kbd> | Previous row |
 | <kbd>→</kbd> | Mark the row, to paste several at once |
 | <kbd>←</kbd> | Remove the mark |
-| <kbd>1</kbd> to <kbd>9</kbd> | Paste that row |
+| <kbd>S</kbd> | Add the row to the favorites, or remove it |
+| <kbd>F</kbd> | Show the favorites, or go back to the history |
+| <kbd>←</kbd> or <kbd>→</kbd> in the favorites | Move the row up or down |
 | <kbd>C</kbd> | Close without pasting |
 
 The yellow numbers show the paste order: the oldest copy comes first.

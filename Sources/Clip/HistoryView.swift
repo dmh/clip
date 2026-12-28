@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class HistoryModel {
-    var picker = Picker(entries: [])
+    var picker = Picker()
     var thumbnails: [Entry.ID: CGImage] = [:]
 }
 
@@ -23,7 +23,16 @@ struct HistoryView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            list.frame(width: 340)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    tab("History", .history)
+                    tab("Favorites", .favorites)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding([.horizontal, .top], 8)
+                list
+            }
+            .frame(width: 340)
             Divider()
             preview.frame(width: 440)
         }
@@ -33,15 +42,26 @@ struct HistoryView: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.primary.opacity(0.15)))
     }
 
+    private func tab(_ title: String, _ list: ClipCore.Picker.List) -> some View {
+        let isShown = model.picker.list == list
+        return Text(title)
+            .font(.system(size: 12, weight: isShown ? .semibold : .regular))
+            .foregroundStyle(isShown ? .primary : .secondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(isShown ? Color.primary.opacity(0.1) : .clear, in: Capsule())
+            .contentShape(Capsule())
+            .onTapGesture { if !isShown { model.picker.switchList() } }
+    }
+
     private var list: some View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: 2) {
-                    ForEach(Array(model.picker.entries.enumerated()), id: \.element.id) { index, entry in
+                    ForEach(Array(model.picker.rows.enumerated()), id: \.element.id) { index, entry in
                         Row(
-                            number: index < 9 ? index + 1 : nil, entry: entry,
-                            thumbnail: model.thumbnails[entry.id],
-                            isSelected: index == model.picker.selected,
+                            entry: entry, thumbnail: model.thumbnails[entry.id],
+                            isSelected: index == model.picker.selected, star: star(for: entry),
                             mark: model.picker.number(of: entry)
                         )
                         .onTapGesture { model.picker.select(index) }
@@ -49,10 +69,20 @@ struct HistoryView: View {
                 }
                 .padding(8)
             }
-            .onChange(of: model.picker.selected) {
-                if let current = model.picker.current { scroll.scrollTo(current.id) }
-            }
+            .onChange(of: model.picker.selected) { showCurrent(scroll) }
+            .onAppear { showCurrent(scroll) }
         }
+        // Each list starts with its own scroll position.
+        .id(model.picker.list)
+    }
+
+    private func showCurrent(_ scroll: ScrollViewProxy) {
+        if let current = model.picker.current { scroll.scrollTo(current.id) }
+    }
+
+    private func star(for entry: Entry) -> String? {
+        if model.picker.favorites.contains(entry) { return "star.fill" }
+        return model.picker.list == .favorites ? "star" : nil
     }
 
     private var preview: some View {
@@ -78,36 +108,58 @@ struct HistoryView: View {
                 .clipped()
                 Text(entry.caption).foregroundStyle(.secondary)
             } else {
-                Text("Nothing copied yet")
+                Text(emptyMessage)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Divider()
-            Text(hint).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(releaseMessage)
+                Text(keys).foregroundStyle(.secondary)
+            }
         }
         .font(.system(size: 12))
         .padding(16)
     }
 
-    private var hint: String {
-        let count = model.picker.result.count
-        let paste = count > 1 ? "Release to paste \(count)" : "Release to paste"
-        return "\(paste).  V next,  → mark,  ← unmark,  C cancel"
+    private var releaseMessage: String {
+        let marked = model.picker.markedRows.count
+        if marked > 0 { return "Release to paste \(marked) marked" }
+        return model.picker.current == nil ? "Nothing to paste" : "Release to paste"
+    }
+
+    private var emptyMessage: String {
+        model.picker.list == .history
+            ? "Nothing copied yet"
+            : """
+            No favorites yet
+            Go back with \(Config.listKey.name), then press \(Config.favoriteKey.name) on a row
+            """
+    }
+
+    private var keys: String {
+        let isFavorite = model.picker.current.map(model.picker.favorites.contains) ?? false
+        let star = "\(Config.favoriteKey.name) \(isFavorite ? "unstar" : "star")"
+        let list = Config.listKey.name
+        let all =
+            model.picker.list == .history
+            ? ["V next", "→ mark", "← unmark", star, "\(list) favorites", "C cancel"]
+            : ["V next", "← move up", "→ move down", star, "\(list) history", "C cancel"]
+        return all.joined(separator: ",  ")
     }
 }
 
 private struct Row: View {
-    let number: Int?
     let entry: Entry
     let thumbnail: CGImage?
     let isSelected: Bool
+    /// The symbol name, or nil for no star.
+    let star: String?
     let mark: Int?
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(number.map(String.init) ?? "")
-                .foregroundStyle(isSelected ? .white : .secondary)
-                .frame(width: 14)
             switch entry.content {
             case .text(let text):
                 Text(firstLine(of: text)).lineLimit(1)
@@ -122,6 +174,11 @@ private struct Row: View {
                 }
             }
             Spacer(minLength: 0)
+            if let star {
+                Image(systemName: star)
+                    .font(.system(size: 12))
+                    .foregroundStyle(isSelected ? .white : .orange)
+            }
             if let mark {
                 Text(String(mark))
                     .font(.system(size: 12, weight: .bold))
@@ -169,7 +226,11 @@ extension Entry {
     fileprivate var caption: String {
         var parts: [String] = []
         if case .image(_, let width, let height) = content { parts.append("\(width) × \(height)") }
-        parts.append(date.formatted(date: .omitted, time: .shortened))
+        let isToday = Calendar.current.isDateInToday(date)
+        parts.append(
+            isToday
+                ? date.formatted(date: .omitted, time: .shortened)
+                : date.formatted(date: .abbreviated, time: .omitted))
         if let app { parts.append(app) }
         return parts.joined(separator: ", ")
     }

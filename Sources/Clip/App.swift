@@ -11,6 +11,7 @@ let log = Logger(subsystem: "local.clip", category: "app")
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var icon: NSStatusItem?
     private let clipboard = Clipboard()
+    private let favorites = FavoritesStore()
     private let panel = HistoryPanel()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,10 +27,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         ImageFiles.removeAll()
         clipboard.start()
-        HotKeys.add(Config.historyShortcut) { [clipboard, panel] in
+        favorites.load()
+        HotKeys.add(Config.historyShortcut) { [clipboard, favorites, panel] in
             clipboard.check()
-            panel.press(entries: clipboard.history.entries, thumbnails: clipboard.thumbnails)
+            panel.press(
+                history: clipboard.history.entries, favorites: favorites.favorites,
+                thumbnails: clipboard.thumbnails.merging(favorites.thumbnails) { new, _ in new })
         }
+        panel.onFavorites = { [favorites] in favorites.save($0, thumbnails: $1) }
         panel.onChoose = { [clipboard] entries in
             let pastes = pastes(for: entries)
             guard let first = pastes.first else { return }

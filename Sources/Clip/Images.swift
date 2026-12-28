@@ -44,7 +44,7 @@ enum ImageFiles {
 
     static func write(_ entry: Entry) -> URL? {
         guard case .image(let png, _, _) = entry.content else { return nil }
-        let file = folder.appending(path: "image-\(entry.id).png")
+        let file = folder.appending(path: "image-\(entry.id.uuidString.prefix(8)).png")
         do {
             try FileManager.default.createDirectory(
                 at: folder, withIntermediateDirectories: true,
