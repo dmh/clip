@@ -97,13 +97,13 @@ final class Clipboard {
     }
 
     static func pressPaste() {
-        // The key position, not the letter: Cmd with it is "paste" in non-Latin layouts too.
-        let source = CGEventSource(stateID: .combinedSessionState)
         for isDown in [true, false] {
+            // The key position, not the letter: Cmd with it is "paste" in non-Latin layouts too.
             let event = CGEvent(
-                keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: isDown)
+                keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: isDown)
             event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
+            // Not `.cghidEventTap`: macOS 27.3 refuses it from an app that may control only some apps.
+            event?.post(tap: .cgSessionEventTap)
         }
     }
 

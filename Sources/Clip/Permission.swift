@@ -1,0 +1,115 @@
+// The permission to control other apps, and the window that asks for it.
+// Since macOS 27.3 the user can allow it for single apps, which is all Clip needs. But macOS shows no
+// permission message for an app without Apple's assistive entitlement, and doesn't add it to the list in
+// System Settings. Only the + button there does, so Clip asks itself.
+
+import AppKit
+import SwiftUI
+
+@MainActor
+enum Permission {
+    private static let window = PermissionWindow()
+
+    // Looked up by name, so Clip also builds with Command Line Tools older than 27.3.
+    private static let target = constant("kAXTrustedCheckOptionTargetBundleIdentifier")
+    private static let everyApp = constant("kAXTrustedCheckTargetAllApplications")
+
+    static var controlsSomeApp: Bool { AXIsProcessTrusted() }
+
+    static var clipboard: Bool {
+        let access = NSPasteboard.general.accessBehavior
+        return access != .ask && access != .alwaysDeny
+    }
+
+    /// Whether Clip may paste into this app and move its windows. Without an app: every app.
+    static func controls(_ app: NSRunningApplication?) -> Bool {
+        guard let target, let name = app?.bundleIdentifier ?? everyApp else { return controlsSomeApp }
+        return AXIsProcessTrustedWithOptions([target: name] as CFDictionary)
+    }
+
+    /// Asks the user to allow this app, or without an app, the ones they want.
+    static func request(for app: NSRunningApplication? = nil) {
+        if target != nil {
+            window.show(for: app)
+        } else {
+            // The value of `kAXTrustedCheckOptionPrompt`, which Swift 6 rejects as a global variable.
+            AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        }
+    }
+
+    static func openSettings(_ page: String) {
+        let address = "x-apple.systempreferences:com.apple.preference.security?\(page)"
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
+    }
+
+    private static func constant(_ name: String) -> String? {
+        let everyLibrary = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
+        return dlsym(everyLibrary, name).map { $0.load(as: CFString.self) as String }
+    }
+}
+
+/// Stays above System Settings with the steps, and closes when the user has allowed what it asks for.
+@MainActor
+final class PermissionWindow {
+    private let window = SmallWindow()
+    private var check: Task<Void, Never>?
+
+    func show(for app: NSRunningApplication?) {
+        window.show(
+            "Allow \(AppInfo.name)", level: .floating, PermissionView(app: app?.localizedName))
+
+        let hadSomeApp = Permission.controlsSomeApp
+        check?.cancel()
+        check = Task { [window] in
+            while window.isVisible, !Task.isCancelled {
+                let isDone =
+                    Permission.controls(app)
+                    || app == nil && !hadSomeApp && Permission.controlsSomeApp
+                if isDone { return window.close() }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+}
+
+struct PermissionView: View {
+    /// The name of the app to allow.
+    let app: String?
+    private let clip = AppInfo.name
+    private let place = NSString(string: Bundle.main.bundlePath).abbreviatingWithTildeInPath
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Allow \(clip) to paste and move windows\(app.map { " in \($0)" } ?? "")")
+                .font(.headline)
+            Text("You choose the apps in System Settings:")
+            VStack(alignment: .leading, spacing: 8) {
+                step(1, "Click **Open Settings** below.")
+                step(2, "Click **+** under the list and choose \(clip) (\(place)).")
+                step(3, "Click **Choose Apps** and add \(app ?? "the apps you want").")
+                step(4, "Set each app to **Always**. Clip doesn't work with **Ask First**.")
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Clip doesn't need **Override System Protections**.")
+                Text("If \(clip) is in the list but doesn't work, remove it with **−** and add it again.")
+            }
+            .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Open Settings") { Permission.openSettings("Privacy_Accessibility") }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .font(.system(size: 13))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 420)
+        .padding(20)
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number).").monospacedDigit().foregroundStyle(.secondary)
+            Text(text)
+        }
+    }
+}

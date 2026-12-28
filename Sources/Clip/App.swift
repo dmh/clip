@@ -1,4 +1,4 @@
-// The menu bar icon, its menu, the shortcuts and the permissions.
+// The menu bar icon, its menu and the shortcuts.
 
 import AppKit
 import ClipCore
@@ -22,11 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.icon = icon
 
         WindowMover.start()
-        for (shortcut, action) in Config.windowShortcuts {
-            HotKeys.add(shortcut) {
-                if Permission.ask() { WindowMover.perform(action) }
-            }
-        }
+        WindowShortcuts.start()
 
         ImageFiles.removeAll()
         clipboard.start()
@@ -38,7 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let pastes = pastes(for: entries)
             guard let first = pastes.first else { return }
             clipboard.put(first)
-            guard Permission.ask() else { return }
+            let front = NSWorkspace.shared.frontmostApplication
+            guard Permission.controls(front) else {
+                Permission.request(for: front)
+                return
+            }
             Task {
                 // The app in front needs a moment to get the keyboard back from the history window.
                 try? await Task.sleep(for: .milliseconds(50))
@@ -53,7 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if CommandLine.arguments.contains("--start-at-login") { StartAtLogin.set(true) }
-        let allowed = Permission.ask()
+        let allowed = Permission.controlsSomeApp
+        if !allowed { Permission.request() }
         let access = NSPasteboard.general.accessBehavior.rawValue
         let login = StartAtLogin.isOn
         log.notice(
@@ -69,8 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        if !Permission.accessibility {
-            add("Allow Accessibility…", #selector(openAccessibility), to: menu)
+        if !Permission.controls(nil) {
+            add("Allow \(AppInfo.name) to Control Apps…", #selector(requestControl), to: menu)
         }
         if !Permission.clipboard {
             add("Allow Clipboard Access…", #selector(openClipboardAccess), to: menu)
@@ -79,6 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Pause History", #selector(togglePause), to: menu).state = clipboard.paused ? .on : .off
         add("Clear History", #selector(clearHistory), to: menu)
         menu.addItem(.separator())
+        add("Window Shortcuts", #selector(toggleWindowShortcuts), to: menu).state =
+            WindowShortcuts.isOn ? .on : .off
         add("Start at Login", #selector(toggleLogin), to: menu).state = StartAtLogin.isOn ? .on : .off
         menu.addItem(
             withTitle: "Quit Clip", action: #selector(NSApplication.terminate), keyEquivalent: "q")
@@ -102,9 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    @objc private func openAccessibility() { Permission.openSettings("Privacy_Accessibility") }
+    @objc private func requestControl() { Permission.request() }
     @objc private func openClipboardAccess() { Permission.openSettings("Privacy_Pasteboard") }
     @objc private func clearHistory() { clipboard.clear() }
+    @objc private func toggleWindowShortcuts() { WindowShortcuts.set(!WindowShortcuts.isOn) }
     @objc private func toggleLogin() { StartAtLogin.set(!StartAtLogin.isOn) }
 
     @objc private func togglePause() {
@@ -113,7 +117,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// Starts this copy of the app at login, so turn it on in the installed one (`make install` does).
+/// The shortcuts that move windows. When they are off, other apps can use the same keys.
+@MainActor
+enum WindowShortcuts {
+    private static let key = "windowShortcuts"
+    private static var ids: [HotKeys.ID] = []
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+
+    static func start() {
+        ids.forEach(HotKeys.remove)
+        ids = []
+        guard isOn else { return }
+        ids = Config.windowShortcuts.compactMap { shortcut, action in
+            HotKeys.add(shortcut) {
+                let front = NSWorkspace.shared.frontmostApplication
+                if Permission.controls(front) {
+                    WindowMover.perform(action)
+                } else {
+                    Permission.request(for: front)
+                }
+            }
+        }
+    }
+
+    static func set(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: key)
+        start()
+        log.notice("window shortcuts on: \(on), registered: \(ids.count)")
+    }
+}
+
+/// Starts this copy of the app at login. `install.sh` turns it on, but not when it updates Clip.
 @MainActor
 enum StartAtLogin {
     static var isOn: Bool { SMAppService.mainApp.status == .enabled }
@@ -129,26 +164,5 @@ enum StartAtLogin {
             log.error("start at login not changed: \(error.localizedDescription, privacy: .public)")
         }
         if on, !isOn { SMAppService.openSystemSettingsLoginItems() }
-    }
-}
-
-@MainActor
-enum Permission {
-    static var accessibility: Bool { AXIsProcessTrusted() }
-
-    static var clipboard: Bool {
-        let access = NSPasteboard.general.accessBehavior
-        return access != .ask && access != .alwaysDeny
-    }
-
-    /// Returns true when Accessibility is allowed. If not, macOS shows its permission message.
-    static func ask() -> Bool {
-        // The value of `kAXTrustedCheckOptionPrompt`, which Swift 6 rejects as a global variable.
-        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-    }
-
-    static func openSettings(_ page: String) {
-        let address = "x-apple.systempreferences:com.apple.preference.security?\(page)"
-        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
     }
 }

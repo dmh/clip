@@ -1,5 +1,5 @@
-// Global shortcuts. `HotKeys.add` runs an action when the shortcut is pressed in any app.
-// It needs no permission, and the app in front doesn't get the key.
+// Global shortcuts. `HotKeys.add` runs an action when the shortcut is pressed in any app, until
+// `HotKeys.remove`. It needs no permission, and the app in front doesn't get the key.
 
 import Carbon.HIToolbox
 
@@ -10,24 +10,34 @@ struct Shortcut: Sendable {
 
 @MainActor
 enum HotKeys {
-    private static var actions: [UInt32: () -> Void] = [:]
+    typealias ID = UInt32
+
+    private static var active: [ID: (reference: EventHotKeyRef, action: () -> Void)] = [:]
+    private static var lastID: ID = 0
     private static var handlerInstalled = false
     private static let signature: OSType = 0x434C_4950  // "CLIP"
 
-    static func add(_ shortcut: Shortcut, action: @escaping () -> Void) {
+    @discardableResult
+    static func add(_ shortcut: Shortcut, action: @escaping () -> Void) -> ID? {
         installHandler()
-        let number = UInt32(actions.count + 1)
+        lastID += 1
         var reference: EventHotKeyRef?
         // Exclusive: another app with the same shortcut must not react too.
         let status = RegisterEventHotKey(
             UInt32(shortcut.key), UInt32(shortcut.modifiers),
-            EventHotKeyID(signature: signature, id: number),
+            EventHotKeyID(signature: signature, id: lastID),
             GetEventDispatcherTarget(), OptionBits(kEventHotKeyExclusive), &reference)
-        guard status == noErr else {
+        guard status == noErr, let reference else {
             log.error("shortcut \(shortcut.key) not registered: \(status)")
-            return
+            return nil
         }
-        actions[number] = action
+        active[lastID] = (reference, action)
+        return lastID
+    }
+
+    static func remove(_ id: ID) {
+        guard let hotKey = active.removeValue(forKey: id) else { return }
+        UnregisterEventHotKey(hotKey.reference)
     }
 
     private static func installHandler() {
@@ -45,7 +55,7 @@ enum HotKeys {
                     &id)
                 guard status == noErr else { return status }
                 let number = id.id
-                MainActor.assumeIsolated { HotKeys.actions[number]?() }
+                MainActor.assumeIsolated { HotKeys.active[number]?.action() }
                 return noErr
             }, 1, &pressed, nil, nil)
         if status != noErr { log.error("shortcut handler not installed: \(status)") }
