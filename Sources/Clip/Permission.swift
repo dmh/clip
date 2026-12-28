@@ -23,6 +23,9 @@ enum Permission {
 
     /// Whether Clip may paste into this app and move its windows. Without an app: every app.
     static func controls(_ app: NSRunningApplication?) -> Bool {
+        // Clip's own windows need no permission, but macOS answers false for them.
+        if app == .current { return true }
+        // Left as is: single apps are allowed by their ID, so an app without one needs "every app".
         guard let target, let name = app?.bundleIdentifier ?? everyApp else { return controlsSomeApp }
         return AXIsProcessTrustedWithOptions([target: name] as CFDictionary)
     }
