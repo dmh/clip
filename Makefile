@@ -28,7 +28,7 @@ unsigned: check-certificate build/Clip
 check-certificate:
 	@[ "$(CERT)" = "-" ] || security find-identity -p codesigning | grep -qF '"$(CERT)"' || { \
 		echo 'Error: the certificate "$(CERT)" with its private key is not in your keychain.'; \
-		echo 'Import it, or build without it: make $(or $(MAKECMDGOALS),build) CERT=-'; \
+		echo 'Import it. Without it, you can only build Clip Dev: make dev CERT=-'; \
 		exit 1; }
 
 # `strip` takes out the debug data: it has the names of local folders, and `dist` makes this program public.
