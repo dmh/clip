@@ -11,6 +11,9 @@ enum Config {
         (Shortcut(key: kVK_RightArrow, modifiers: controlKey | optionKey), .nextDisplay),
     ]
 
+    /// "Center two thirds" on a wide display that is at least `minHeight` points high.
+    static let centerGap = BottomGap(share: 1.0 / 10, minHeight: 1200)
+
     /// Seconds to wait for an app that doesn't answer a window request.
     static let windowTimeout: Float = 1
 

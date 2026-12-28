@@ -13,9 +13,10 @@ private let tall = Display(
     frame: CGRect(x: 1512, y: -55, width: 1440, height: 2560),
     visible: CGRect(x: 1512, y: -55, width: 1440, height: 2560))
 private let displays = [laptop, tall, wide]
+private let gap = BottomGap(share: 1.0 / 6, minHeight: 1200)
 
 private func frame(_ action: WindowAction, _ window: CGRect) -> CGRect? {
-    newFrame(for: action, window: window, displays: displays)?.frame
+    newFrame(for: action, window: window, displays: displays, centerGap: gap)?.frame
 }
 
 private func small(on display: Display) -> CGRect {
@@ -32,10 +33,12 @@ private func small(on display: Display) -> CGRect {
     #expect(frame(.maximize, mostlyOnTall) == tall.visible)
 }
 
-@Test func centerTwoThirdsKeepsTheLongSideDirection() {
+@Test func centerTwoThirdsLeavesAGapOnlyUnderALargeWideDisplay() {
     #expect(
         frame(.centerTwoThirds, small(on: wide))
-            == CGRect(x: -621, y: 982, width: 1706, height: 1440))
+            == CGRect(x: -621, y: 1222, width: 1706, height: 1200))
+    #expect(
+        frame(.centerTwoThirds, small(on: laptop)) == CGRect(x: 296, y: 0, width: 972, height: 948))
     #expect(
         frame(.centerTwoThirds, small(on: tall))
             == CGRect(x: 1512, y: 372, width: 1440, height: 1706))
@@ -43,7 +46,7 @@ private func small(on display: Display) -> CGRect {
 
 @Test func displaysGoLeftToRightAndWrapAround() {
     func target(_ action: WindowAction, from display: Display) -> Display? {
-        newFrame(for: action, window: small(on: display), displays: displays)?.display
+        newFrame(for: action, window: small(on: display), displays: displays, centerGap: gap)?.display
     }
     #expect(target(.nextDisplay, from: wide) == laptop)
     #expect(target(.nextDisplay, from: laptop) == tall)
@@ -75,7 +78,7 @@ private func small(on display: Display) -> CGRect {
 }
 
 @Test func oneDisplayHasNoNextDisplay() {
-    #expect(newFrame(for: .nextDisplay, window: small(on: laptop), displays: [laptop]) == nil)
+    #expect(newFrame(for: .nextDisplay, window: small(on: laptop), displays: [laptop], centerGap: gap) == nil)
 }
 
 @Test func aWindowThatRefusedItsSizeStaysInside() {

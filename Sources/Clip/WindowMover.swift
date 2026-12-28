@@ -31,7 +31,8 @@ enum WindowMover {
         // The first screen is the main display: both coordinate systems start there.
         guard let height = displays.first?.frame.height,
             let new = newFrame(
-                for: action, window: flipped(before, mainDisplayHeight: height), displays: displays)
+                for: action, window: flipped(before, mainDisplayHeight: height), displays: displays,
+                centerGap: Config.centerGap)
         else { return }
 
         let target = flipped(new.frame, mainDisplayHeight: height)

@@ -19,8 +19,20 @@ public struct Display: Equatable, Sendable {
     }
 }
 
+/// Free space under a centered window on a large wide display: a full-height window is too tall to read.
+public struct BottomGap: Sendable {
+    let share: CGFloat
+    let minHeight: CGFloat
+
+    /// `share`: the part of the height that stays free. `minHeight`: smaller displays get no gap.
+    public init(share: CGFloat, minHeight: CGFloat) {
+        self.share = share
+        self.minHeight = minHeight
+    }
+}
+
 public func newFrame(
-    for action: WindowAction, window: CGRect, displays: [Display]
+    for action: WindowAction, window: CGRect, displays: [Display], centerGap: BottomGap
 ) -> (frame: CGRect, display: Display)? {
     guard let current = displays.max(by: { overlap($0, window) < overlap($1, window) }) else {
         return nil
@@ -29,7 +41,7 @@ public func newFrame(
     case .maximize:
         return (current.visible, current)
     case .centerTwoThirds:
-        return (centerTwoThirds(of: current.visible), current)
+        return (centerTwoThirds(of: current.visible, centerGap), current)
     case .previousDisplay, .nextDisplay:
         let ordered = displays.sorted {
             ($0.frame.minX, $0.frame.minY) < ($1.frame.minX, $1.frame.minY)
@@ -57,10 +69,16 @@ private func overlap(_ display: Display, _ window: CGRect) -> CGFloat {
     return shared.width * shared.height
 }
 
-private func centerTwoThirds(of area: CGRect) -> CGRect {
+private func centerTwoThirds(of area: CGRect, _ gap: BottomGap) -> CGRect {
     if area.width >= area.height {
         let width = (area.width / 3).rounded(.down) * 2
-        return centered(CGSize(width: width, height: area.height), in: area)
+        var frame = centered(CGSize(width: width, height: area.height), in: area)
+        if area.height >= gap.minHeight {
+            let free = (area.height * gap.share).rounded()
+            frame.origin.y += free
+            frame.size.height -= free
+        }
+        return frame
     }
     let height = (area.height / 3).rounded(.down) * 2
     return centered(CGSize(width: area.width, height: height), in: area)
