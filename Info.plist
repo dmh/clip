@@ -7,7 +7,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.clip</string>
+	<string>io.github.dmh.clip</string>
 	<key>CFBundleName</key>
 	<string>Clip</string>
 	<key>CFBundlePackageType</key>

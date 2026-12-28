@@ -5,7 +5,7 @@ import ClipCore
 import OSLog
 import ServiceManagement
 
-let log = Logger(subsystem: "local.clip", category: "app")
+let log = Logger(subsystem: AppInfo.id, category: "app")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -13,8 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let clipboard = Clipboard()
     private let favorites = FavoritesStore()
     private let panel = HistoryPanel()
+    private let help = SmallWindow()
+    private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        OtherClip.quit()
+
         let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         icon.button?.image = Self.menuIcon()
         let menu = NSMenu()
@@ -64,9 +68,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = StartAtLogin.isOn
         log.notice(
             """
-            started, accessibility allowed: \(allowed), clipboard access: \(access), \
-            start at login: \(login)
+            started version \(AppInfo.version, privacy: .public), accessibility allowed: \(allowed), \
+            clipboard access: \(access), start at login: \(login)
             """)
+        updater.finish()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -88,8 +93,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Window Shortcuts", #selector(toggleWindowShortcuts), to: menu).state =
             WindowShortcuts.isOn ? .on : .off
         add("Start at Login", #selector(toggleLogin), to: menu).state = StartAtLogin.isOn ? .on : .off
+        menu.addItem(.separator())
+        add("How Clip Works", #selector(showHelp), to: menu)
+        // An update would install the released Clip next to Clip Dev.
+        if !AppInfo.isDev { add("Check for Updates…", #selector(checkForUpdates), to: menu) }
         menu.addItem(
-            withTitle: "Quit Clip", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+            withTitle: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate),
+            keyEquivalent: "q")
     }
 
     private static func menuIcon() -> NSImage? {
@@ -99,8 +109,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ?? NSImage(systemSymbolName: "paperclip", accessibilityDescription: nil)
         image?.size = NSSize(width: 18, height: 18)
         image?.isTemplate = true
-        image?.accessibilityDescription = "Clip"
-        return image
+        let icon = AppInfo.isDev ? image.map(orange) : image
+        icon?.accessibilityDescription = AppInfo.name
+        return icon
+    }
+
+    private static func orange(_ image: NSImage) -> NSImage {
+        NSImage(size: image.size, flipped: false) { area in
+            image.draw(in: area)
+            NSColor.systemOrange.set()
+            area.fill(using: .sourceAtop)
+            return true
+        }
     }
 
     @discardableResult
@@ -115,6 +135,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func clearHistory() { clipboard.clear() }
     @objc private func toggleWindowShortcuts() { WindowShortcuts.set(!WindowShortcuts.isOn) }
     @objc private func toggleLogin() { StartAtLogin.set(!StartAtLogin.isOn) }
+    @objc private func checkForUpdates() { updater.check() }
+
+    @objc private func showHelp() {
+        help.show("How Clip Works", HelpView(windowShortcutsOn: WindowShortcuts.isOn))
+    }
 
     @objc private func togglePause() {
         clipboard.paused.toggle()

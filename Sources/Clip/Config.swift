@@ -5,10 +5,16 @@ import ClipCore
 
 enum Config {
     static let windowShortcuts: [(Shortcut, WindowAction)] = [
-        (Shortcut(key: kVK_UpArrow, modifiers: controlKey | optionKey), .maximize),
-        (Shortcut(key: kVK_DownArrow, modifiers: controlKey | optionKey), .centerTwoThirds),
-        (Shortcut(key: kVK_LeftArrow, modifiers: controlKey | optionKey), .previousDisplay),
-        (Shortcut(key: kVK_RightArrow, modifiers: controlKey | optionKey), .nextDisplay),
+        (Shortcut(key: kVK_UpArrow, keyName: "↑", modifiers: controlKey | optionKey), .maximize),
+        (
+            Shortcut(key: kVK_DownArrow, keyName: "↓", modifiers: controlKey | optionKey),
+            .centerTwoThirds
+        ),
+        (
+            Shortcut(key: kVK_LeftArrow, keyName: "←", modifiers: controlKey | optionKey),
+            .previousDisplay
+        ),
+        (Shortcut(key: kVK_RightArrow, keyName: "→", modifiers: controlKey | optionKey), .nextDisplay),
     ]
 
     /// "Center two thirds" on a wide display that is at least `minHeight` points high.
@@ -17,7 +23,8 @@ enum Config {
     /// Seconds to wait for an app that doesn't answer a window request.
     static let windowTimeout: Float = 1
 
-    static let historyShortcut = Shortcut(key: kVK_ANSI_V, modifiers: optionKey | cmdKey)
+    static let historyShortcut = Shortcut(
+        key: kVK_ANSI_V, keyName: "V", modifiers: optionKey | cmdKey)
 
     /// The history pastes when these keys are up again: the modifiers of `historyShortcut`.
     static let historyModifiers: CGEventFlags = [.maskAlternate, .maskCommand]

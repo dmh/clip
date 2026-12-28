@@ -40,7 +40,7 @@ struct DecodedImage: @unchecked Sendable {
 }
 
 enum ImageFiles {
-    private static let folder = FileManager.default.temporaryDirectory.appending(path: "local.clip")
+    private static let folder = FileManager.default.temporaryDirectory.appending(path: AppInfo.id)
 
     static func write(_ entry: Entry) -> URL? {
         guard case .image(let png, _, _) = entry.content else { return nil }

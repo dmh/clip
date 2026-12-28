@@ -5,7 +5,16 @@ import Carbon.HIToolbox
 
 struct Shortcut: Sendable {
     let key: Int
+    /// The key as people see it, for the help window.
+    let keyName: String
     let modifiers: Int
+
+    var names: [String] {
+        let all = [
+            (controlKey, "Control"), (optionKey, "Option"), (shiftKey, "Shift"), (cmdKey, "Command"),
+        ]
+        return all.filter { modifiers & $0.0 != 0 }.map(\.1) + [keyName]
+    }
 }
 
 @MainActor

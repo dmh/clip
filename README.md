@@ -24,26 +24,18 @@
 
 ## Install
 
-You need macOS 26 or later. Clip is tested on macOS 27 with Apple silicon.
+You need a Mac with Apple silicon and macOS 26 or later. Clip is tested on macOS 27.
 
-1. Install Apple's Command Line Tools, if you don't have them:
-
-   ```sh
-   xcode-select --install
-   ```
-
-2. Download, build and start Clip:
+1. Paste this line in Terminal and press Return. It installs Clip in `~/Applications` and starts it:
 
    ```sh
-   git clone https://github.com/dmh/clip.git
-   cd clip
-   make install
+   curl -fsSL https://raw.githubusercontent.com/dmh/clip/main/install.sh | sh
    ```
 
-3. Click the Clip icon in the menu bar, then "Allow Accessibility…", and turn on Clip.
-4. Quit other apps that use the same shortcuts, such as Rectangle.
+2. Follow the steps in the window that Clip opens. On macOS 27.2 or earlier, turn on Clip in System Settings.
+3. If you use another window app, such as Rectangle, quit it or turn off "Window Shortcuts" in the Clip menu.
 
-To update, run `git pull && make install`, then do step 3 again.
+To update, choose "Check for Updates…" in the Clip menu.
 
 ## Paste from the history
 
@@ -85,33 +77,43 @@ area.
 |---|---|
 | Pause History | Stop saving copies |
 | Clear History | Remove all saved copies |
-| Start at Login | Start Clip when you log in. `make install` turns it on |
+| Window Shortcuts | Turn the shortcuts that move windows on or off |
+| Start at Login | Start Clip when you log in. It is on after the installation |
+| How Clip Works | Show all keys in a window |
+| Check for Updates… | Look for a new version, and install it |
 
 ## Privacy
 
-- Clip never connects to the internet.
+- Clip connects to the internet only when you choose "Check for Updates…".
 - The history is only in memory. It is gone when Clip quits.
+- Favorites are saved on your Mac, in `~/Library/Application Support/io.github.dmh.clip`. They are not
+  encrypted, so don't add passwords.
 - When you paste several images, Clip saves them as files in a private temporary folder until it quits.
 - Clip skips passwords that your password manager marks as secret. Some don't, so use "Pause History" before
   you copy one.
 
 ## Change it
 
-The shortcuts and limits are in [`Config.swift`](Sources/Clip/Config.swift). After a change, run
-`make install`.
+1. Install Apple's Command Line Tools, if you don't have them: `xcode-select --install`
+2. Get the code: `git clone https://github.com/dmh/clip.git && cd clip`
+3. Change it. The shortcuts and limits are in [`Config.swift`](Sources/Clip/Config.swift).
+4. Start your version, Clip Dev: `make dev CERT=-`
 
 | Command | Action |
 |---|---|
-| `make install` | Build, copy to `~/Applications` and start |
-| `make run` | Build and start without installing |
+| `make dev` | Build and start Clip Dev, the same app with an orange icon and its own settings. Clip quits |
+| `make dev CERT=-` | The same, without the author's signing certificate `dmh apps` |
 | `make test` | Run the tests |
+| `make dist` | Build `dist/Clip.zip`, the download of a release |
+| `sh install.sh dist/Clip.zip` | Install this file, to try it before the release |
 | `make preview` | Draw the pictures in this README again |
 | `make icon` | Build the app icon from `Resources/AppIcon.svg` |
-| `make log` | Show what Clip did in the last 15 minutes |
+| `make log` | Show what Clip and Clip Dev did in the last 15 minutes |
 
 ## Remove it
 
-Turn off "Start at Login" in the menu, quit Clip, and delete `~/Applications/Clip.app`.
+Turn off "Start at Login" in the menu, quit Clip, and delete `~/Applications/Clip.app`. To remove your
+favorites too, delete `~/Library/Application Support/io.github.dmh.clip`.
 
 ## Thanks
 
