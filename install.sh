@@ -64,8 +64,9 @@ main() {
 	fi
 	options=
 	if [ -e "$app" ]; then
+		# Left as is: a Clip built before the first release (ID local.clip) stops here too. It was never released.
 		[ "$(info "$app" CFBundleIdentifier)" = "$id" ] ||
-			fail "Another app has this place: $app. Move it away and try again."
+			fail "Another app has this place: $app. Quit it, move it away and try again."
 		if ! is_signed "$app"; then
 			# System Settings would show the old one as allowed, and still not let the new one in.
 			tccutil reset Accessibility "$id" >/dev/null 2>&1 || true
