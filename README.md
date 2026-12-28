@@ -75,6 +75,7 @@ area.
 
 | Item | Action |
 |---|---|
+| Allow Clip to Control Apps… | Choose the apps where Clip can paste and move windows |
 | Pause History | Stop saving copies |
 | Clear History | Remove all saved copies |
 | Window Shortcuts | Turn the shortcuts that move windows on or off |
@@ -101,11 +102,11 @@ area.
 
 | Command | Action |
 |---|---|
-| `make dev` | Build and start Clip Dev, the same app with an orange icon and its own settings. Clip quits |
+| `make dev` | Build and start Clip Dev, the same app with an orange icon, its own settings and no "Check for Updates…". Clip quits |
 | `make dev CERT=-` | The same, without the author's signing certificate `dmh apps` |
 | `make test` | Run the tests |
 | `make dist` | Build `dist/Clip.zip`, the download of a release |
-| `sh install.sh dist/Clip.zip` | Install this file, to try it before the release |
+| `sh install.sh dist/Clip.zip` | Install this file in place of the released Clip, to try it before the release |
 | `make preview` | Draw the pictures in this README again |
 | `make icon` | Build the app icon from `Resources/AppIcon.svg` |
 | `make log` | Show what Clip and Clip Dev did in the last 15 minutes |
