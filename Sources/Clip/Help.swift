@@ -52,7 +52,9 @@ struct HelpView: View {
                     Some password managers don't mark passwords as secret. Choose "Pause History" \
                     in the Clip menu before you copy one.
                     """)
-                Text("Clip connects to the internet only when you choose \"Check for Updates…\".")
+                if !AppInfo.isDev {
+                    Text("Clip connects to the internet only when you choose \"Check for Updates…\".")
+                }
             }
         }
         .font(.system(size: 13))
