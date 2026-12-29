@@ -14,6 +14,7 @@ private func run(_ script: String) async throws {
 /// One test for both, because every run writes to the same file.
 @MainActor
 @Test func theScriptKnowsWhereClipIsAndSaysWhyItFails() async throws {
+    // Left as is: in a test, this is the folder of Apple's test runner, so the path has no ' to escape.
     try await run("[ \"$CLIP_APP\" = '\(Bundle.main.bundlePath)' ]")
     let error = await #expect(throws: (any Error).self) {
         try await run("echo Downloading; echo 'No connection.' >&2; exit 1")
