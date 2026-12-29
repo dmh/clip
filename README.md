@@ -21,8 +21,8 @@
 **What you copy stays on your Mac.** There is no account, no tracking and no ads.
 
 - **The history is gone when you quit Clip**<br>
-  Clip keeps the last 40 texts and 20 images in your Mac's short-term storage (RAM). To empty the history
-  sooner, choose "Clear History" in the menu.
+  Clip keeps the last 40 texts and 20 images in your Mac's short-term storage (RAM). Images that you paste
+  together are also in a temporary folder until then. To empty it sooner, choose "Clear History" in the menu.
 - **Favorites are saved on your Mac**<br>
   They stay until you remove them. They aren't encrypted, so don't add passwords.
 - **Clip skips passwords from password managers**<br>
