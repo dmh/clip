@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         WindowMover.start()
         WindowShortcuts.start()
 
+        // After a crash or a force quit, the images are still there. The README leaves this rare case out.
         ImageFiles.removeAll()
         clipboard.start()
         favorites.load()
