@@ -89,7 +89,8 @@ final class Clipboard {
             if entries.count == 1, case .image(let png, _, _) = entries[0].content {
                 pasteboard.setData(png, forType: .png)
             } else {
-                // The clipboard can't hold several plain images that apps read, but it can hold files.
+                // The clipboard can't hold several plain images that apps read, but it can hold files. An app
+                // that takes images but no files may get only the first one, or nothing.
                 pasteboard.writeObjects(entries.compactMap(ImageFiles.write) as [NSURL])
             }
         }

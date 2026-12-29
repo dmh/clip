@@ -8,6 +8,7 @@ TESTING := /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testin
 
 # macOS ties the permissions to the signature, so they stay after an update only when every release has the
 # same certificate. It is shared by several apps and made outside this project. `CERT=-` builds without it.
+# Releases are built on the author's Mac, so that GitHub never has the private key.
 CERT := dmh apps
 
 # Turns off make's own rules: with them, `make install` would make a file `install` out of install.sh.
@@ -74,6 +75,8 @@ build/dev.icns: Resources/AppIcon.svg
 
 # The download of a release. Without a version in its name, `releases/latest/download/Clip.zip` is always the
 # newest one. Without `--norsrc`, `unzip` puts `._` files in the app, and they break its signature.
+# There is no `make install`, so that a local build never replaces the released Clip by accident. To try this
+# zip before the release: `sh install.sh dist/Clip.zip`.
 dist: build
 	mkdir -p dist
 	ditto -c -k --norsrc --keepParent $(APP) dist/Clip.zip

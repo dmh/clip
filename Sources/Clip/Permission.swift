@@ -2,6 +2,8 @@
 // Since macOS 27.3 the user can allow it for single apps, which is all Clip needs. But macOS shows no
 // permission message for an app without Apple's assistive entitlement, and doesn't add it to the list in
 // System Settings. Only the + button there does, so Clip asks itself.
+// macOS has one setting for all of Clip. To paste only in chosen apps but move the windows of all apps, Clip
+// would need a second app, and the author decided against that for now.
 
 import AppKit
 import SwiftUI

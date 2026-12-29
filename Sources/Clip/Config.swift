@@ -23,6 +23,7 @@ enum Config {
     /// Seconds to wait for an app that doesn't answer a window request.
     static let windowTimeout: Float = 1
 
+    /// In Finder this is "Move Item Here". Clip takes it there too.
     static let historyShortcut = Shortcut(
         key: kVK_ANSI_V, keyName: "V", modifiers: optionKey | cmdKey)
 

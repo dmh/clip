@@ -1,5 +1,6 @@
 // `Entry`: one copied text or image.
-// `History`: the copies, newest first, within the limits. Memory only.
+// `History`: the copies, newest first, within the limits. Only in memory: a file with everything that the user
+// copies would be the biggest risk of this app.
 // `Favorites`: the entries that the user keeps, newest first. `FavoritesStore` saves them.
 
 import Foundation

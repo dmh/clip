@@ -1,4 +1,5 @@
 // swift-tools-version: 6.0
+// `ClipCore`: the logic without system calls, so its tests need no permission. `Clip`: the app around it.
 import PackageDescription
 
 let package = Package(

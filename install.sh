@@ -7,9 +7,11 @@
 set -eu
 
 id=io.github.dmh.clip
+# Only for `curl`: macOS blocks the app when a browser downloads it, because Apple hasn't checked it. That
+# check needs a paid account (99 USD a year).
 newest=https://github.com/dmh/clip/releases/latest/download/Clip.zip
-# The certificate that signs every release. With another one, macOS takes Clip for a new app: everyone has to
-# allow it again, and "Check for Updates…" in the versions before refuses it.
+# The certificate that signs every release. With another one, or another ID, macOS takes Clip for a new app:
+# everyone has to allow it again, and "Check for Updates…" in the versions before refuses it.
 signature="identifier \"$id\" and certificate leaf = H\"1d51c02bb7cb25e2f1871c694a21b07638c3477d\""
 
 fail() {
@@ -83,6 +85,7 @@ main() {
 		fail "Clip can't be put in this place: $app"
 	fi
 
+	# The old Clip quits only now: until here, it can still show why the update failed.
 	# -a: when Clip runs this script, it is an ancestor, and pkill leaves those out.
 	old="^$app/Contents/MacOS/Clip"
 	pkill -a -f "$old" || true
