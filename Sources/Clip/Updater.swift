@@ -1,4 +1,5 @@
-// "Check for Updates…": asks GitHub for the newest version and shows the answer in a small window.
+// "Check for Updates…": asks GitHub for the newest version and shows the answer in a small window, with
+// everything that changed since this version.
 // `install.sh` does the update. It is the script that people install Clip with, and a copy is in the app:
 // it downloads the new version, checks its signature, puts it in place, quits this one and starts it.
 
@@ -8,17 +9,21 @@ import SwiftUI
 
 @MainActor
 final class Updater {
-    /// GitHub sends this address on to the page of the newest release.
-    private static let newest = URL(string: "https://github.com/dmh/clip/releases/latest")!
     private static let oldVersion = "updatingFrom"
+    /// Keeps no cookies, so GitHub can't recognize this Mac by them.
+    private static let network = {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.httpCookieStorage = nil
+        return URLSession(configuration: settings)
+    }()
 
-    private let window = SmallWindow()
+    private let window = SmallWindow("Clip Update", level: .floating)
     private var search: Task<Void, Never>?
     private var isUpdating = false
 
     func check() {
-        guard !isUpdating else { return show("Updating Clip…", isBusy: true) }
-        show("Looking for a new version…", isBusy: true)
+        guard !isUpdating else { return showUpdating() }
+        show("Looking for a new version…", isBusy: true, button: "Cancel")
         search?.cancel()
         search = Task {
             do {
@@ -29,13 +34,15 @@ final class Updater {
                 }
                 log.notice("newest version: \(version, privacy: .public)")
                 if isNewer(version, than: AppInfo.version) {
-                    offer(version, page)
+                    let changes = await Self.changes(in: page.lastPathComponent)
+                    guard !Task.isCancelled, window.isVisible else { return }
+                    offer(version, page, changes)
                 } else {
-                    show("Clip is up to date", "You have version \(AppInfo.version).", [ok])
+                    show("Clip is up to date", "You have version \(AppInfo.version).")
                 }
             } catch {
                 guard !Task.isCancelled, window.isVisible else { return }
-                show("Clip can't look for a new version", error.localizedDescription, [ok])
+                show("Clip can't look for a new version", error.localizedDescription)
             }
         }
     }
@@ -45,28 +52,26 @@ final class Updater {
         let old = UserDefaults.standard.string(forKey: Self.oldVersion)
         UserDefaults.standard.removeObject(forKey: Self.oldVersion)
         guard let old, old != AppInfo.version else { return }
-        show("Clip is updated", "You have version \(AppInfo.version) now.", [ok])
+        show("Clip is updated", "You have version \(AppInfo.version) now.")
     }
 
-    private func offer(_ version: String, _ page: URL) {
-        show(
-            "Clip \(version) is available",
-            """
-            You have version \(AppInfo.version). Clip quits for a moment to update. After that, the history \
-            is empty. Your favorites stay.
-            """,
-            [
-                ("What's New", { NSWorkspace.shared.open(page) }),
-                ("Later", { [window] in window.close() }),
-                ("Update", { [weak self] in self?.update() }),
-            ])
+    private func offer(_ version: String, _ page: URL, _ changes: [Release]) {
+        var choices: [Choice] = [
+            ("Later", window.close), ("Update", { [weak self] in self?.update() }),
+        ]
+        if changes.isEmpty {
+            choices.insert(("What's New", { NSWorkspace.shared.open(page) }), at: 0)
+        }
+        window.show(
+            UpdateView.offer(
+                version, installed: AppInfo.version, changes: changes, choices: choices))
     }
 
     private func update() {
         guard !isUpdating, let script = Bundle.main.url(forResource: "install", withExtension: "sh")
         else { return }
         isUpdating = true
-        show("Updating Clip…", isBusy: true)
+        showUpdating()
         UserDefaults.standard.set(AppInfo.version, forKey: Self.oldVersion)
         Task {
             do {
@@ -74,19 +79,32 @@ final class Updater {
             } catch {
                 UserDefaults.standard.removeObject(forKey: Self.oldVersion)
                 log.error("not updated: \(error.localizedDescription, privacy: .public)")
-                show("Clip isn't updated", error.localizedDescription, [ok])
+                show("Clip isn't updated", error.localizedDescription)
             }
             isUpdating = false
         }
     }
 
+    /// GitHub sends this address on to the page of the newest release.
     private static func newestPage() async throws -> URL {
+        let newest = AppInfo.project.appending(path: "releases/latest")
         // Long enough to answer a firewall that asks about the connection first.
         var request = URLRequest(url: newest, timeoutInterval: 30)
         request.httpMethod = "HEAD"
-        // Ephemeral: GitHub's cookies are not kept.
-        let (_, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+        let (_, response) = try await network.data(for: request)
         return response.url ?? newest
+    }
+
+    /// What is new since this version. Empty when it can't be read: the update works without it.
+    private static func changes(in tag: String) async -> [Release] {
+        // The file of that release, because the one in `main` can be ahead of it.
+        let file = AppInfo.project.appending(path: "raw/\(tag)/CHANGELOG.md")
+        let answer = try? await network.data(for: URLRequest(url: file, timeoutInterval: 30))
+        guard let (text, response) = answer, (response as? HTTPURLResponse)?.statusCode == 200 else {
+            log.error("changelog of \(tag, privacy: .public) not read")
+            return []
+        }
+        return releases(in: String(decoding: text, as: UTF8.self), after: AppInfo.version)
     }
 
     /// When the script fails, its last line says why. When it works, it quits this app before it ends.
@@ -115,17 +133,16 @@ final class Updater {
 
     // MARK: The window
 
-    private typealias Choice = (title: String, action: () -> Void)
+    /// The update goes on without the window: stopped halfway, the script could leave no Clip at all.
+    private func showUpdating() { show("Updating Clip…", isBusy: true, button: "Hide") }
 
-    private var ok: Choice { ("OK", { [window] in window.close() }) }
-
-    /// The last choice is the one for Return.
     private func show(
-        _ title: String, _ text: String? = nil, _ choices: [Choice] = [], isBusy: Bool = false
+        _ title: String, _ text: String? = nil, isBusy: Bool = false, button: String = "OK"
     ) {
         window.show(
-            "Clip Update", level: .floating,
-            UpdateView(title: title, text: text, isBusy: isBusy, choices: choices))
+            UpdateView(
+                title: title, text: text, isBusy: isBusy, changes: [],
+                choices: [(button, window.close)]))
     }
 }
 
@@ -133,7 +150,19 @@ struct UpdateView: View {
     let title: String
     let text: String?
     let isBusy: Bool
-    let choices: [(title: String, action: () -> Void)]
+    let changes: [Release]
+    let choices: [Choice]
+
+    static func offer(
+        _ version: String, installed: String, changes: [Release], choices: [Choice]
+    ) -> UpdateView {
+        UpdateView(
+            title: "Clip \(version) is available",
+            text: """
+                You have version \(installed). Clip quits for a moment to update. After that, the history is \
+                empty. Your favorites stay.
+                """, isBusy: false, changes: changes, choices: choices)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -146,23 +175,56 @@ struct UpdateView: View {
                 }
                 .padding(.top, 6)
             }
-            if !choices.isEmpty {
-                HStack {
-                    Spacer()
-                    ForEach(choices.indices, id: \.self) { index in
-                        let button = Button(choices[index].title, action: choices[index].action)
-                        if index == choices.count - 1 {
-                            button.keyboardShortcut(.defaultAction)
-                        } else {
-                            button
+            if !changes.isEmpty { ChangesView(releases: changes) }
+            DialogButtons(choices: choices, hasDefault: !isBusy)
+        }
+        .font(.system(size: 13))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 440, alignment: .leading)
+        .padding(20)
+    }
+}
+
+/// The part of the changelog that is new for this user. A long one scrolls.
+private struct ChangesView: View {
+    let releases: [Release]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(releases.indices, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(releases[index].title).fontWeight(.semibold)
+                        ForEach(releases[index].lines.indices, id: \.self) {
+                            line(releases[index].lines[$0])
                         }
                     }
                 }
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .font(.system(size: 13))
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 380, alignment: .leading)
-        .padding(20)
+        .scrollIndicatorsFlash(onAppear: true)
+        .frame(maxHeight: 300)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    @ViewBuilder
+    private func line(_ line: Release.Line) -> some View {
+        switch line {
+        case .heading(let text):
+            Text(text).foregroundStyle(.secondary).padding(.top, 4)
+        case .item(let text):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("•")
+                Text(markdown(text))
+            }
+        case .text(let text):
+            Text(markdown(text))
+        }
+    }
+
+    private func markdown(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text)) ?? AttributedString(text)
     }
 }

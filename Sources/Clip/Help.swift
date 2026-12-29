@@ -6,6 +6,7 @@ import SwiftUI
 
 struct HelpView: View {
     let windowShortcutsOn: Bool
+    let close: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -27,14 +28,7 @@ struct HelpView: View {
                     (["←", "→"], "In the favorites: move the row up or down"),
                     (["C"], "Close without pasting"),
                 ])
-                Text("The yellow numbers show the paste order: the oldest copy comes first.")
-            }
-            section("Move windows") {
-                if windowShortcutsOn {
-                    table(Config.windowShortcuts.map { ($0.0.names, $0.1.title) })
-                } else {
-                    Text("Turned off. Choose \"Window Shortcuts\" in the Clip menu to turn it on.")
-                }
+                Text("The yellow numbers show the paste order: the first row you mark comes first.")
             }
             section("Good to know") {
                 Text(
@@ -56,6 +50,14 @@ struct HelpView: View {
                     Text("Clip connects to the internet only when you choose \"Check for Updates…\".")
                 }
             }
+            section("Move windows") {
+                if windowShortcutsOn {
+                    table(Config.windowShortcuts.map { ($0.0.names, $0.1.title) })
+                } else {
+                    Text("Turned off. Choose \"Window Shortcuts\" in the Clip menu to turn it on.")
+                }
+            }
+            DialogButtons(choices: [("OK", close)])
         }
         .font(.system(size: 13))
         .padding(24)

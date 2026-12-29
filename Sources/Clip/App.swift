@@ -13,7 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let clipboard = Clipboard()
     private let favorites = FavoritesStore()
     private let panel = HistoryPanel()
-    private let help = SmallWindow()
+    private let about = SmallWindow("About \(AppInfo.name)")
+    private let help = SmallWindow("How Clip Works")
     private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -94,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Window Shortcuts", #selector(toggleWindowShortcuts), to: menu).state =
             WindowShortcuts.isOn ? .on : .off
         menu.addItem(.separator())
+        add("About \(AppInfo.name)", #selector(showAbout), to: menu)
         add("How Clip Works", #selector(showHelp), to: menu)
         // An update would install the released Clip next to Clip Dev.
         if !AppInfo.isDev { add("Check for Updates…", #selector(checkForUpdates), to: menu) }
@@ -135,10 +137,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func clearHistory() { clipboard.clear() }
     @objc private func toggleWindowShortcuts() { WindowShortcuts.set(!WindowShortcuts.isOn) }
     @objc private func toggleLogin() { StartAtLogin.set(!StartAtLogin.isOn) }
+    @objc private func showAbout() { about.show(AboutView(close: about.close)) }
     @objc private func checkForUpdates() { updater.check() }
 
     @objc private func showHelp() {
-        help.show("How Clip Works", HelpView(windowShortcutsOn: WindowShortcuts.isOn))
+        help.show(HelpView(windowShortcutsOn: WindowShortcuts.isOn, close: help.close))
     }
 
     @objc private func togglePause() {

@@ -51,15 +51,15 @@ enum Permission {
     }
 }
 
-/// Stays above System Settings with the steps, and closes when the user has allowed what it asks for.
+/// Shows the steps in the top right corner, next to System Settings. Closes by itself when the user has allowed
+/// the app it asks for, or their first app. When they add more apps, only they know when they are done.
 @MainActor
 final class PermissionWindow {
-    private let window = SmallWindow()
+    private let window = SmallWindow("Allow \(AppInfo.name)", level: .floating, inCorner: true)
     private var check: Task<Void, Never>?
 
     func show(for app: NSRunningApplication?) {
-        window.show(
-            "Allow \(AppInfo.name)", level: .floating, PermissionView(app: app?.localizedName))
+        window.show(PermissionView(app: app?.localizedName, close: window.close))
 
         let hadSomeApp = Permission.controlsSomeApp
         check?.cancel()
@@ -78,17 +78,18 @@ final class PermissionWindow {
 struct PermissionView: View {
     /// The name of the app to allow.
     let app: String?
+    var place = NSString(string: Bundle.main.bundlePath).abbreviatingWithTildeInPath
+    let close: () -> Void
     private let clip = AppInfo.name
-    private let place = NSString(string: Bundle.main.bundlePath).abbreviatingWithTildeInPath
+    private let action = WindowShortcuts.isOn ? "paste and move windows" : "paste"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Allow \(clip) to paste and move windows\(app.map { " in \($0)" } ?? "")")
-                .font(.headline)
+            Text("Allow \(clip) to \(action) in \(app ?? "other apps")").font(.headline)
             Text("You choose the apps in System Settings:")
             VStack(alignment: .leading, spacing: 8) {
                 step(1, "Click **Open Settings** below.")
-                step(2, "Click **+** under the list and choose \(clip) (\(place)).")
+                step(2, "Click **+** under the list and choose \(clip):\n\(place)")
                 step(3, "Click **Choose Apps** and add \(app ?? "the apps you want").")
                 step(4, "Set each app to **Always**. Clip doesn't work with **Ask First**.")
             }
@@ -97,15 +98,15 @@ struct PermissionView: View {
                 Text("If \(clip) is in the list but doesn't work, remove it with **−** and add it again.")
             }
             .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button("Open Settings") { Permission.openSettings("Privacy_Accessibility") }
-                    .keyboardShortcut(.defaultAction)
-            }
+            DialogButtons(choices: [
+                ("Close", close),
+                ("Open Settings", { Permission.openSettings("Privacy_Accessibility") }),
+            ])
         }
         .font(.system(size: 13))
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 420)
+        // Not wider: on a small display, only 350 points are free next to System Settings.
+        .frame(width: 300)
         .padding(20)
     }
 

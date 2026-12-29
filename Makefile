@@ -37,8 +37,10 @@ build/Clip: $(SRC) Package.swift
 	mkdir -p build
 	strip -S -o $@ "$$(swift build -c release --show-bin-path)/Clip"
 
+# `--options runtime` is the hardened runtime. Without it, any program can start Clip with its own code inside,
+# and macOS lets that code control the apps that the user allowed for Clip.
 define sign
-	codesign --force --sign "$(CERT)" $(APP) || { \
+	codesign --force --options runtime --sign "$(CERT)" $(APP) || { \
 		echo 'Error: not signed. When macOS asks if codesign may use the key, click "Always Allow".'; \
 		exit 1; }
 endef

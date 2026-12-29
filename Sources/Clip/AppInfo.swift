@@ -13,6 +13,7 @@ enum AppInfo {
     static let name = isDev ? "Clip Dev" : "Clip"
     static let version =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    static let project = URL(string: "https://github.com/dmh/clip")!
 }
 
 @MainActor
