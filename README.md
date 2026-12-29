@@ -18,16 +18,21 @@
 
 ## Privacy and security
 
-A clipboard app sees everything you copy. **Clip never sends it anywhere:** no account, no tracking, no ads.
+**What you copy stays on your Mac.** There is no account, no tracking and no ads.
 
-| What | In short | Details |
-|---|---|---|
-| **History** | Only in memory | The last 40 texts and 20 images. They are gone when Clip quits or when you choose "Clear History". If you paste several images at once, they are also in a private temporary folder until Clip quits. |
-| **Favorites** | Saved on your Mac | In a folder that only your Mac user can open. It isn't encrypted, so don't add passwords. |
-| **Passwords** | Skipped | Clip skips a copy that your password manager marks as secret. If yours doesn't do that, choose "Pause History" before you copy a password. |
-| **Internet** | Only for updates | Clip connects only when you choose "Check for Updates…". GitHub then sees your IP address and your versions of Clip and macOS. |
-| **Other apps** | Only the ones you choose | Clip can paste there, and move windows if you turn that on. It doesn't record what you type. Before macOS 27.3, you can only allow all apps at once. |
-| **Updates** | Only from the author | Clip refuses an update without the author's signature, even if somebody steals this GitHub account. Other programs can't put their code into Clip. |
+- **The history is gone when you quit Clip**<br>
+  Clip keeps the last 40 texts and 20 images in your Mac's short-term storage (RAM). To empty the history
+  sooner, choose "Clear History" in the menu.
+- **Favorites are saved on your Mac**<br>
+  They stay until you remove them. They aren't encrypted, so don't add passwords.
+- **Clip skips passwords from password managers**<br>
+  This works if yours marks them as secret. For any other password, choose "Pause History" first.
+- **You choose the apps where Clip can paste**<br>
+  Clip doesn't record what you type. On macOS 27.2 or earlier, you can only allow all apps at once.
+- **Clip goes online only when you check for updates**<br>
+  GitHub then sees your IP address and your versions of Clip and macOS.
+- **Updates come only from the author**<br>
+  Each one needs the author's signature. Clip refuses all others, even if somebody steals this GitHub account.
 
 ## Install
 
