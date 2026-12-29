@@ -21,49 +21,51 @@ private func image(_ byte: UInt8) -> Entry.Content {
     #expect(picker.result.map(\.content) == [.text("c")])
 }
 
-@Test func markedEntriesArePastedOldestFirst() {
+@Test func markedEntriesArePastedInTheOrderOfTheirMarks() {
     var picker = Picker(history: entries(image(1), image(2), .text("a"), image(3)))
-    picker.mark()
-    picker.mark()
     picker.move(by: 1)
-    picker.mark()
+    picker.toggleMark()
     picker.move(by: 2)
-    picker.mark()
-    #expect(picker.result.map(\.content) == [image(1), .text("a"), image(3)])
-    #expect(picker.rows.map { picker.number(of: $0) } == [3, 2, nil, 1])
-    picker.unmark()
-    picker.unmark()
-    #expect(picker.result.map(\.content) == [.text("a"), image(3)])
+    picker.toggleMark()
+    picker.move(by: 1)
+    picker.toggleMark()
+    #expect(picker.result.map(\.content) == [.text("a"), image(1), image(3)])
+    #expect(picker.rows.map { picker.number(of: $0) } == [3, 1, nil, 2])
+    // Without the first mark, the others count from 1 again, and a new one comes last.
+    picker.move(by: 1)
+    picker.toggleMark()
+    #expect(picker.rows.map { picker.number(of: $0) } == [2, nil, nil, 1])
+    picker.toggleMark()
+    #expect(picker.result.map(\.content) == [image(1), image(3), .text("a")])
 }
 
 @Test func theFavoritesPasteOnlyTheSelectedRow() {
     let shared = entries(.text("b"), .text("a"))
     var picker = Picker(history: shared, favorites: Favorites(entries: shared))
-    picker.mark()
-    picker.switchList()
+    picker.toggleMark()
+    picker.show(.favorites)
     picker.move(by: 1)
-    picker.mark()
+    picker.toggleMark()
     #expect(picker.result.map(\.content) == [.text("b")])
     #expect(picker.rows.map { picker.number(of: $0) } == [nil, nil])
-    picker.switchList()
+    picker.show(.history)
     #expect(picker.result.map(\.content) == [.text("a")])
 }
 
-@Test func aFavoriteMovesInItsListAndStopsAtTheEnds() {
+@Test func aFavoriteMovesToTheTopAndStaysSelected() {
     let favorites = Favorites(entries: entries(.text("c"), .text("b"), .text("a")))
     var picker = Picker(history: entries(.text("x"), .text("y")), favorites: favorites)
-    picker.moveFavorite(by: 1)
+    picker.move(by: 1)
+    picker.moveToTop()
     #expect(picker.favorites == favorites)
 
-    picker.switchList()
-    picker.moveFavorite(by: -1)
-    #expect(picker.favorites == favorites)
-    picker.moveFavorite(by: 1)
-    #expect(picker.favorites.entries.map(\.content) == [.text("b"), .text("a"), .text("c")])
-    #expect(picker.current?.content == .text("a"))
-    picker.moveFavorite(by: 1)
-    picker.moveFavorite(by: 1)
-    #expect(picker.favorites.entries.map(\.content) == [.text("b"), .text("c"), .text("a")])
+    picker.show(.favorites)
+    picker.move(by: 2)
+    picker.moveToTop()
+    #expect(picker.favorites.entries.map(\.content) == [.text("c"), .text("a"), .text("b")])
+    #expect(picker.current?.content == .text("c"))
+    picker.moveToTop()
+    #expect(picker.favorites.entries.map(\.content) == [.text("c"), .text("a"), .text("b")])
 }
 
 @Test func aNewFavoriteIsSelectedInTheFavorites() {
@@ -71,7 +73,7 @@ private func image(_ byte: UInt8) -> Entry.Content {
     var picker = Picker(history: entries(.text("a"), .text("b")), favorites: old)
     picker.move(by: 1)
     picker.toggleFavorite()
-    picker.switchList()
+    picker.show(.favorites)
     #expect(picker.current?.content == .text("a"))
     #expect(picker.favorites.entries.map(\.content) == [.text("a"), .text("old")])
 }
@@ -79,7 +81,7 @@ private func image(_ byte: UInt8) -> Entry.Content {
 @Test func aRemovedFavoriteKeepsItsRowUntilTheWindowCloses() {
     let favorites = Favorites(entries: entries(.text("a"), .text("b")))
     var picker = Picker(favorites: favorites)
-    picker.switchList()
+    picker.show(.favorites)
     picker.move(by: 1)
     picker.toggleFavorite()
     #expect(picker.favorites.entries.map(\.content) == [.text("b")])
@@ -98,12 +100,13 @@ private func image(_ byte: UInt8) -> Entry.Content {
 
 @Test func emptyListsPasteNothing() {
     var picker = Picker()
-    for _ in 1...2 {
+    for list in [Picker.List.history, .favorites] {
+        picker.show(list)
         picker.move(by: 1)
-        picker.mark()
+        picker.toggleMark()
+        picker.moveToTop()
         picker.toggleFavorite()
         #expect(picker.result.isEmpty)
-        picker.switchList()
     }
 }
 

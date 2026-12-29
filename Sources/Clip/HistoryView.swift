@@ -51,7 +51,7 @@ struct HistoryView: View {
             .padding(.vertical, 5)
             .background(isShown ? Color.primary.opacity(0.1) : .clear, in: Capsule())
             .contentShape(Capsule())
-            .onTapGesture { if !isShown { model.picker.switchList() } }
+            .onTapGesture { model.picker.show(list) }
     }
 
     private var list: some View {
@@ -134,19 +134,21 @@ struct HistoryView: View {
             ? "Nothing copied yet"
             : """
             No favorites yet
-            Go back with \(Config.listKey.name), then press \(Config.favoriteKey.name) on a row
+            Go back with ←, then press \(Config.favoriteKey.name) on a row
             """
     }
 
     private var keys: String {
-        let isFavorite = model.picker.current.map(model.picker.favorites.contains) ?? false
+        let current = model.picker.current
+        let isFavorite = current.map(model.picker.favorites.contains) ?? false
+        let isMarked = current.flatMap(model.picker.number) != nil
         let star = "\(Config.favoriteKey.name) \(isFavorite ? "unstar" : "star")"
-        let list = Config.listKey.name
-        let all =
+        let mark = Config.markKey.name
+        let own =
             model.picker.list == .history
-            ? ["V next", "→ mark", "← unmark", star, "\(list) favorites", "C cancel"]
-            : ["V next", "← move up", "→ move down", star, "\(list) history", "C cancel"]
-        return all.joined(separator: ",  ")
+            ? ["\(mark) \(isMarked ? "unmark" : "mark")", star, "→ favorites"]
+            : ["\(mark) move to top", star, "← history"]
+        return (["V or ↓ next", "↑ previous"] + own + ["C cancel"]).joined(separator: ",  ")
     }
 }
 

@@ -81,11 +81,11 @@ dist: build
 		echo 'Error: nobody could install this zip. install.sh wants the certificate in its `signature` line.'; \
 		exit 1; }
 
-# The README pictures, with the default blue accent color.
+# The README pictures, with the default blue accent color. Don't click while it runs: it opens the menu.
 preview:
-	swift build -c release --product Clip
-	"$$(swift build -c release --show-bin-path)/Clip" --preview docs -AppleAccentColor 4
 	sips -s format png -Z 256 Resources/AppIcon.svg --out docs/icon.png
+	swift build --product Clip
+	"$$(swift build --show-bin-path)/Clip" --preview docs -AppleAccentColor 4
 
 # After a change to AppIcon.svg.
 icon:

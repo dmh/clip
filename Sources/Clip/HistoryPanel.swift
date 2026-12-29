@@ -69,16 +69,14 @@ final class HistoryPanel {
     }
 
     private func handle(key: Int) -> Bool {
-        let inFavorites = model.picker.list == .favorites
         switch key {
-        case kVK_LeftArrow where inFavorites: model.picker.moveFavorite(by: -1)
-        case kVK_RightArrow where inFavorites: model.picker.moveFavorite(by: 1)
         case kVK_DownArrow: model.picker.move(by: 1)
         case kVK_UpArrow: model.picker.move(by: -1)
-        case kVK_RightArrow: model.picker.mark()
-        case kVK_LeftArrow: model.picker.unmark()
+        case kVK_LeftArrow: model.picker.show(.history)
+        case kVK_RightArrow: model.picker.show(.favorites)
+        case Config.markKey.key where model.picker.list == .favorites: model.picker.moveToTop()
+        case Config.markKey.key: model.picker.toggleMark()
         case Config.favoriteKey.key: model.picker.toggleFavorite()
-        case Config.listKey.key: model.picker.switchList()
         case kVK_Return, kVK_ANSI_KeypadEnter: choose()
         // Opt+Cmd+Esc is Force Quit in macOS, so C closes the window too.
         case kVK_ANSI_C, kVK_Escape: close()

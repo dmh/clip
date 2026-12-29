@@ -13,8 +13,8 @@ public struct Picker: Sendable {
     /// A removed favorite keeps its row until the window closes, so a second press brings it back.
     private var favoriteRows: [Entry]
     private var selection: [List: Int] = [:]
-    /// Only rows of the history can be marked.
-    private var marked: Set<Entry.ID> = []
+    /// Rows of the history, in the order in which the user marked them.
+    private var marked: [Entry.ID] = []
 
     public init(history: [Entry] = [], favorites: Favorites = Favorites()) {
         self.history = history
@@ -30,9 +30,9 @@ public struct Picker: Sendable {
         rows.indices.contains(selected) ? rows[selected] : nil
     }
 
-    /// The marked rows of the shown list, oldest first. The favorites have none.
+    /// The marked rows of the shown list, in the paste order. The favorites have none.
     public var markedRows: [Entry] {
-        list == .history ? history.reversed().filter { marked.contains($0.id) } : []
+        list == .history ? marked.compactMap { id in history.first { $0.id == id } } : []
     }
 
     /// The marked rows, or without marks the selected row.
@@ -45,8 +45,8 @@ public struct Picker: Sendable {
         markedRows.firstIndex { $0.id == entry.id }.map { $0 + 1 }
     }
 
-    public mutating func switchList() {
-        list = list == .history ? .favorites : .history
+    public mutating func show(_ list: List) {
+        self.list = list
     }
 
     public mutating func move(by step: Int) {
@@ -58,12 +58,14 @@ public struct Picker: Sendable {
         if rows.indices.contains(index) { selection[list] = index }
     }
 
-    public mutating func mark() {
-        if list == .history, let current { marked.insert(current.id) }
-    }
-
-    public mutating func unmark() {
-        if list == .history, let current { marked.remove(current.id) }
+    /// A new mark gets the next number. When a mark goes, the later ones count one less.
+    public mutating func toggleMark() {
+        guard list == .history, let current else { return }
+        if let index = marked.firstIndex(of: current.id) {
+            marked.remove(at: index)
+        } else {
+            marked.append(current.id)
+        }
     }
 
     public mutating func toggleFavorite() {
@@ -76,13 +78,12 @@ public struct Picker: Sendable {
         orderFavorites()
     }
 
-    /// Moves the selected favorite in its list, and stops at the ends.
-    public mutating func moveFavorite(by step: Int) {
-        guard list == .favorites, rows.indices.contains(selected),
-            rows.indices.contains(selected + step)
-        else { return }
-        favoriteRows.swapAt(selected, selected + step)
-        selection[.favorites] = selected + step
+    /// Moves the selected favorite to the top of its list. It stays selected.
+    public mutating func moveToTop() {
+        guard list == .favorites, let current else { return }
+        favoriteRows.remove(at: selected)
+        favoriteRows.insert(current, at: 0)
+        selection[.favorites] = 0
         orderFavorites()
     }
 

@@ -21,11 +21,10 @@ struct HelpView: View {
                 table([
                     (["V", "↓"], "Next row"),
                     (["↑"], "Previous row"),
-                    (["→"], "Mark the row, to paste several texts and images at once"),
-                    (["←"], "Remove the mark"),
+                    (["←", "→"], "Show the history or the favorites"),
+                    ([Config.markKey.name], "Mark the row to paste several at once, or remove the mark"),
                     ([Config.favoriteKey.name], "Add the row to the favorites, or remove it"),
-                    ([Config.listKey.name], "Show the favorites, or go back to the history"),
-                    (["←", "→"], "In the favorites: move the row up or down"),
+                    ([Config.markKey.name], "In the favorites: move the row to the top"),
                     (["C"], "Close without pasting"),
                 ])
                 Text("The yellow numbers show the paste order: the first row you mark comes first.")
