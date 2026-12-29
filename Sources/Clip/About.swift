@@ -16,7 +16,7 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(AppInfo.name) \(AppInfo.version)").font(.headline)
                     Group {
-                        Text("Clipboard history for macOS. It never sends what you copy.")
+                        Text("Clipboard history for macOS. What you copy stays on your Mac.")
                         if let copyright { Text(copyright) }
                     }
                     .foregroundStyle(.secondary)
