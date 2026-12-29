@@ -60,10 +60,13 @@ main() {
 		fail "Clip $version needs macOS $needs or later. This Mac has macOS $has."
 
 	app=$HOME/Applications/Clip.app
-	# Moved there by hand: a second copy next to it would only confuse.
-	if [ "$(info /Applications/Clip.app CFBundleIdentifier)" = "$id" ] && [ -w /Applications ]; then
-		app=/Applications/Clip.app
-	fi
+	# Moved by hand: a second copy next to it would only confuse. $CLIP_APP is the Clip that runs this script.
+	# Left as is: the Clip of another user can't be replaced. This user gets a new one, and it quits the other one.
+	for moved in /Applications/Clip.app "${CLIP_APP:-}"; do
+		if [ "$(info "$moved" CFBundleIdentifier)" = "$id" ] && [ -w "$moved" ] && [ -w "$(dirname "$moved")" ]; then
+			app=$moved
+		fi
+	done
 	options=
 	if [ -e "$app" ]; then
 		# Left as is: a Clip built before the first release (ID local.clip) stops here too. It was never released.
@@ -87,7 +90,8 @@ main() {
 
 	# The old Clip quits only now: until here, it can still show why the update failed.
 	# -a: when Clip runs this script, it is an ancestor, and pkill leaves those out.
-	old="^$app/Contents/MacOS/Clip"
+	# sed: pkill takes a pattern, and a folder can have a name like "Tools (old)".
+	old="^$(printf '%s' "$app" | sed 's/[][\.*^$()+?{}|]/\\&/g')/Contents/MacOS/Clip"
 	pkill -a -f "$old" || true
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
 		pgrep -a -f "$old" >/dev/null || break
