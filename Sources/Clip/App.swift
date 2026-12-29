@@ -90,9 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Pause History", #selector(togglePause), to: menu).state = clipboard.paused ? .on : .off
         add("Clear History", #selector(clearHistory), to: menu)
         menu.addItem(.separator())
+        add("Start at Login", #selector(toggleLogin), to: menu).state = StartAtLogin.isOn ? .on : .off
         add("Window Shortcuts", #selector(toggleWindowShortcuts), to: menu).state =
             WindowShortcuts.isOn ? .on : .off
-        add("Start at Login", #selector(toggleLogin), to: menu).state = StartAtLogin.isOn ? .on : .off
         menu.addItem(.separator())
         add("How Clip Works", #selector(showHelp), to: menu)
         // An update would install the released Clip next to Clip Dev.
@@ -147,13 +147,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// The shortcuts that move windows. When they are off, other apps can use the same keys.
+/// The shortcuts that move windows. They are off until the user turns them on, so other apps can use the keys.
 @MainActor
 enum WindowShortcuts {
     private static let key = "windowShortcuts"
     private static var ids: [HotKeys.ID] = []
 
-    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
 
     static func start() {
         ids.forEach(HotKeys.remove)
