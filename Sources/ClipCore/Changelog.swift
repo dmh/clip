@@ -1,5 +1,5 @@
 // `releases(in:after:)`: what is new since a version, read from the text of CHANGELOG.md. The update window
-// shows it.
+// shows it. Every release adds its part to that file, and the first release creates it.
 
 import Foundation
 
