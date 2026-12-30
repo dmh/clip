@@ -79,6 +79,18 @@ private func image(_ byte: UInt8) -> Entry.Content {
     #expect(picker.opensEditor)
 }
 
+@Test func thePromptsEditorGetsNoImages() {
+    let copies = entries(.text("a"), image(1), .text("b"), image(2))
+    var picker = Picker(history: copies, takesImages: false)
+    #expect(picker.current?.content == image(2))
+    #expect(picker.result.isEmpty)
+    for _ in copies {
+        picker.toggleMark()
+        picker.move(by: 1)
+    }
+    #expect(picker.result.map(\.content) == [.text("b"), .text("a")])
+}
+
 @Test func theFavoritesPasteOnlyTheSelectedRow() {
     let shared = entries(.text("b"), .text("a"))
     var picker = Picker(history: shared, favorites: Favorites(entries: shared))

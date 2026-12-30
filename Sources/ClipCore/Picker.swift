@@ -11,16 +11,21 @@ public struct Picker: Sendable {
     public private(set) var favorites: Favorites
     private let history: [Entry]
     private let prompts: [Entry]
+    /// False when the paste goes into the prompts editor: a prompt holds only text.
+    private let takesImages: Bool
     /// A favorite that the user removes in this list keeps its row, so a second press brings it back.
     private var favoriteRows: [Entry]
     private var selection: [List: Int] = [:]
     /// Rows of the history, in the order in which the user marked them.
     private var marked: [Entry.ID] = []
 
-    public init(history: [Entry] = [], favorites: Favorites = Favorites(), prompts: [Entry] = []) {
+    public init(
+        history: [Entry] = [], favorites: Favorites = Favorites(), prompts: [Entry] = [], takesImages: Bool = true
+    ) {
         self.history = history
         self.favorites = favorites
         self.prompts = prompts
+        self.takesImages = takesImages
         favoriteRows = favorites.entries
     }
 
@@ -53,9 +58,10 @@ public struct Picker: Sendable {
         list == .history ? marked.compactMap { id in history.first { $0.id == id } } : []
     }
 
-    /// The marked rows, or without marks the selected row.
+    /// What will be pasted: the marked rows, or without marks the selected row.
     public var result: [Entry] {
-        markedRows.isEmpty ? current.map { [$0] } ?? [] : markedRows
+        let chosen = markedRows.isEmpty ? current.map { [$0] } ?? [] : markedRows
+        return takesImages ? chosen : chosen.filter { !$0.isImage }
     }
 
     /// The place of a marked row in the paste order, from 1.

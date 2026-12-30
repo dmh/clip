@@ -127,9 +127,9 @@ struct HistoryView: View {
     }
 
     private var releaseMessage: String {
-        let marked = model.picker.markedRows.count
-        if marked > 0 { return "Release to paste \(marked) marked" }
-        return model.picker.current == nil ? "Nothing to paste" : "Release to paste"
+        let count = model.picker.result.count
+        if count == 0 { return model.picker.current == nil ? "Nothing to paste" : "A prompt takes only text" }
+        return model.picker.markedRows.isEmpty ? "Release to paste" : "Release to paste \(count) marked"
     }
 
     private var emptyMessage: String {

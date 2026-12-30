@@ -27,7 +27,9 @@ final class HistoryPanel {
             model.picker.move(by: 1)
         } else {
             oldFavorites = favorites
-            model.picker = Picker(history: history, favorites: favorites, prompts: prompts)
+            model.picker = Picker(
+                history: history, favorites: favorites, prompts: prompts,
+                takesImages: !(NSApp.keyWindow is PromptsWindow))
             model.thumbnails = thumbnails
             open()
         }

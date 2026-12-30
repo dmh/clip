@@ -48,9 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.onFavorites = { [favorites] in favorites.save($0, thumbnails: $1) }
         panel.onEditor = { [weak self] in self?.promptsWindow.open($0) }
         panel.onChoose = { [clipboard] entries in
-            // The prompts window has the keyboard while another app stays in front. It takes only texts.
+            // The prompts window has the keyboard while another app stays in front.
             let window = NSApp.keyWindow
-            let entries = window == nil ? entries : entries.filter { !$0.isImage }
             let pastes = pastes(for: entries)
             guard let first = pastes.first else { return }
             clipboard.put(first)
