@@ -1,14 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7377F7"/><stop offset="1" stop-color="#3E3FC2"/></linearGradient></defs>
-  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
-  <rect x="252" y="282" width="520" height="566" rx="64" fill="#26267F" fill-opacity=".45"/>
-  <rect x="252" y="262" width="520" height="566" rx="64" fill="#FFFFFF"/>
-  <rect x="388" y="204" width="248" height="118" rx="42" fill="#1E1F5E"/>
-  <g fill="#FFC93C"><circle cx="352" cy="424" r="48"/><circle cx="352" cy="562" r="48"/><circle cx="352" cy="700" r="48"/></g>
-  <g fill="none" stroke="#1E1F5E" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M340 408 355 398V450"/>
-    <path d="M336 548C337 532 368 532 367 551C366 565 340 574 336 588H369"/>
-    <path d="M337 676H367L350 695C374 693 374 726 351 726C343 726 338 723 335 718"/>
+  <!-- `sips` ignores a blur on a group, so every shape has its own shadow. -->
+  <defs>
+    <clipPath id="tile"><path d="M384.3 100H639.7C721.5 100 768.3 100 806.5 113.9C854.7 131.5 892.5 169.4 910.1 217.5C924 255.7 924 302.5 924 384.3V639.7C924 721.5 924 768.3 910.1 806.5C892.5 854.7 854.7 892.5 806.5 910.1C768.3 924 721.5 924 639.7 924H384.3C302.5 924 255.7 924 217.5 910.1C169.4 892.5 131.5 854.7 113.9 806.5C100 768.3 100 721.5 100 639.7V384.3C100 302.5 100 255.7 113.9 217.5C131.5 169.4 169.4 131.5 217.5 113.9C255.7 100 302.5 100 384.3 100Z"/></clipPath>
+    <filter id="far" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="near" x="-20%" y="-40%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <!-- `make dev` turns these two colors into orange. -->
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF0"/><stop offset="1" stop-color="#CBD3D9"/></linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3C444C"/><stop offset="1" stop-color="#1F252B"/></linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#ground)"/>
+    <rect x="194" y="206" width="500" height="650" rx="52" fill="#1C2A36" fill-opacity=".55" filter="url(#far)"/>
+    <!-- the pages and the markers between them -->
+    <rect x="224" y="196" width="470" height="632" rx="34" fill="#F7F8F9"/>
+    <rect x="588" y="262" width="224" height="100" rx="18" fill="#23323E" fill-opacity=".34" filter="url(#near)"/>
+    <rect x="588" y="402" width="270" height="100" rx="18" fill="#23323E" fill-opacity=".34" filter="url(#near)"/>
+    <rect x="588" y="542" width="224" height="100" rx="18" fill="#23323E" fill-opacity=".34" filter="url(#near)"/>
+    <rect x="588" y="682" width="224" height="100" rx="18" fill="#23323E" fill-opacity=".34" filter="url(#near)"/>
+    <rect x="588" y="252" width="224" height="100" rx="18" fill="#FFC81E"/>
+    <rect x="588" y="392" width="270" height="100" rx="18" fill="#F5503A"/>
+    <rect x="588" y="532" width="224" height="100" rx="18" fill="#1FAE7A"/>
+    <rect x="588" y="672" width="224" height="100" rx="18" fill="#2F86E8"/>
+    <!-- the cover -->
+    <rect x="200" y="184" width="486" height="660" rx="52" fill="#000" fill-opacity=".45" filter="url(#near)"/>
+    <rect x="184" y="180" width="494" height="664" rx="52" fill="url(#cover)"/>
+    <path fill="#000" fill-opacity=".28" d="M256 180H268V844H256Z"/>
+    <path fill="#FFF" fill-opacity=".09" d="M268 180H274V844H268Z"/>
+    <path fill="none" stroke="#000" stroke-opacity=".13" stroke-width="6" d="M384.3 100H639.7C721.5 100 768.3 100 806.5 113.9C854.7 131.5 892.5 169.4 910.1 217.5C924 255.7 924 302.5 924 384.3V639.7C924 721.5 924 768.3 910.1 806.5C892.5 854.7 854.7 892.5 806.5 910.1C768.3 924 721.5 924 639.7 924H384.3C302.5 924 255.7 924 217.5 910.1C169.4 892.5 131.5 854.7 113.9 806.5C100 768.3 100 721.5 100 639.7V384.3C100 302.5 100 255.7 113.9 217.5C131.5 169.4 169.4 131.5 217.5 113.9C255.7 100 302.5 100 384.3 100Z"/>
   </g>
-  <g fill="#C8CBF5"><rect x="432" y="404" width="272" height="40" rx="20"/><rect x="432" y="542" width="196" height="40" rx="20"/><rect x="432" y="680" width="240" height="40" rx="20"/></g>
 </svg>

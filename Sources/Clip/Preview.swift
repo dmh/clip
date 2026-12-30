@@ -182,15 +182,15 @@ private struct Examples {
 private func exampleHistory() -> HistoryModel {
     let today = Calendar.current.startOfDay(for: .now)
     var examples = Examples(from: today + 14 * 3600, step: 180)
-    examples.add("Thanks, looks good to me!", "Mail")
-    examples.add("#6E8592", "Figma")
+    examples.add("git switch -c fix/shipping-costs", "Terminal")
+    examples.add("#FFD200", "Figma")
     examples.add("npm run build", "Terminal")
-    examples.add("https://example.com/cabins/lake", "Safari")
-    examples.add("git commit -m \"Give all cards the same height\"", "Terminal")
-    examples.add(picture(of: ExampleChart()), "Numbers")
-    examples.add("Here is the design, and how the page looks now. Please fix the cards.", "Notes")
-    examples.add(picture(of: ExamplePage(isFinished: true)), "Figma")
-    examples.add(picture(of: ExamplePage(isFinished: false)), "Safari")
+    examples.add("https://example.com/cart", "Safari")
+    examples.add("See you at 18:30 at the north entrance", "Messages")
+    examples.add(picture(of: ExampleMap()), "Maps")
+    examples.add("The total is wrong. Here is the page, and the test that fails.", "Notes")
+    examples.add(picture(of: ExampleCart()), "Safari")
+    examples.add(picture(of: ExampleTest()), "Terminal")
 
     let model = HistoryModel()
     model.thumbnails = examples.thumbnails
@@ -219,13 +219,13 @@ private func exampleFavorites() -> HistoryModel {
     examples.add("npm run build", "Terminal")
     examples.add(
         """
-        Review my last change.
+        Before a release:
 
-        1. Look for bugs first.
-        2. Then look for code that can be simpler.
-        3. Check the texts that people see.
+        1. Run all tests.
+        2. Update the changelog.
+        3. Check the shop on a phone.
 
-        Show me a list. Don't change anything yet.
+        Tell the others in the chat when it is online.
         """, "Notes")
 
     let model = HistoryModel()

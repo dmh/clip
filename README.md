@@ -1,38 +1,55 @@
 <p align="center">
-  <img src="docs/icon.png" width="110" alt="Clip icon: a clipboard with a numbered list">
+  <img src="docs/icon.png" width="110" alt="Clip icon: a black notebook with four colored page markers">
 </p>
 
 <h1 align="center">Clip</h1>
 
 <p align="center">
-  Paste several texts and screenshots at once.<br>
-  A small, free clipboard history in the macOS menu bar. What you copy stays on your Mac.
+  <b>The most intuitive clipboard manager for Mac.</b><br>
+  Clip remembers what you copy, so you can paste it again later. It is free and open source.
 </p>
+
+**Easy to use.** You only need the keyboard:
+
+1. Copy with <kbd>Command</kbd> <kbd>C</kbd>, as always.
+2. Hold <kbd>Option</kbd> <kbd>Command</kbd> and press <kbd>V</kbd>. Your clipboard history opens on top of all apps.
+3. Choose with the arrow keys, then release <kbd>Option</kbd> <kbd>Command</kbd>. Clip pastes into the app you are in.
+
+**Secure and private.** What you copy stays on your Mac. There is no account, no tracking and no ads.
+
+**Made to work with AI.** Clip keeps your screenshots too. Paste several of them into an AI chat at once, together
+with your question.
+
+**Favorites.** Keep the texts and images that you use often. They stay after a restart, and new copies don't push
+them out.
+
+**Saved prompts.** Write a prompt once, and paste it whenever you need it.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/history-dark.png">
-    <img src="docs/history-light.png" width="780" alt="The Clip history: a list of copied texts and images, three of them marked, and a large preview of a web page">
+    <img src="docs/history-light.png" width="780" alt="The Clip history: a list of copied texts and screenshots, three of them marked with yellow numbers, and a large preview of the selected screenshot">
   </picture>
 </p>
 
 ## Privacy and security
 
-**What you copy stays on your Mac.** There is no account, no tracking and no ads.
+### What Clip keeps
 
-- **The history is gone when you quit Clip**<br>
-  Clip keeps the last 40 texts and 20 images in your Mac's short-term storage (RAM). Images that you paste
-  together are also in a temporary folder until then. To empty both sooner, choose "Clear History" in the menu.
-- **Favorites are saved on your Mac**<br>
-  They stay until you remove them. They aren't encrypted, so don't add passwords.
-- **Clip skips passwords from password managers**<br>
-  This works if yours marks them as secret. For any other password, choose "Pause History" first.
-- **You choose the apps where Clip can paste**<br>
-  Clip doesn't record what you type. On macOS 27.2 or earlier, you can only allow all apps at once.
-- **Clip goes online only when you check for updates**<br>
-  GitHub then sees your IP address and your versions of Clip and macOS.
-- **Updates come only from the author**<br>
-  Each one needs the author's signature. Clip refuses all others, even if somebody steals this GitHub account.
+| What | Where | Until |
+|---|---|---|
+| **History:** the last 40 texts and 20 images | In memory (RAM). Images that you paste together are also in a temporary folder. | You quit Clip or choose **Clear History** in the menu |
+| **Favorites and prompts** | In files on your Mac. They aren't encrypted, so don't add passwords. | You remove them |
+
+### What Clip never does
+
+- **Save passwords** that your password manager marks as secret. Before you copy any other password, choose
+  **Pause History** in the menu.
+- **Record what you type** in other apps.
+- **Paste into apps that you didn't choose.** On macOS 27.2 or earlier, you can only allow all apps at once.
+- **Go online by itself.** It does so only when you check for updates. GitHub then sees your IP address and your
+  versions of Clip and macOS.
+- **Install an update without the author's signature,** even if somebody steals this GitHub account.
 
 ## Install
 
@@ -53,10 +70,9 @@ You need a Mac with Apple silicon and macOS 26 or later. Clip is tested on macOS
   </picture>
 </p>
 
-## Paste
+## Keys
 
-Hold <kbd>Option</kbd> <kbd>Command</kbd> and press <kbd>V</kbd>. Keep the two keys down while you choose, and
-release them to paste.
+These keys work in the open history, while you hold <kbd>Option</kbd> <kbd>Command</kbd>:
 
 | Key | Action |
 |---|---|
@@ -69,10 +85,7 @@ release them to paste.
 | <kbd>E</kbd> in the history | Make a prompt from the text |
 | <kbd>C</kbd> | Close without pasting |
 
-The yellow numbers show the paste order: the first row you mark comes first. To copy a screenshot, press
-<kbd>Control</kbd> <kbd>Shift</kbd> <kbd>Command</kbd> <kbd>4</kbd> and select an area.
-
-Favorites stay after a restart, and new copies don't push them out:
+The favorites look like this:
 
 <p align="center">
   <picture>

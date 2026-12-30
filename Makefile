@@ -70,7 +70,7 @@ dev: unsigned build/dev.icns
 # The app icon in orange.
 build/dev.icns: Resources/AppIcon.svg
 	mkdir -p build
-	sed -e 's/#7377F7/#FFB457/' -e 's/#3E3FC2/#E2601B/' $< > build/dev.svg
+	sed -e 's/#E9EDF0/#FFB457/' -e 's/#CBD3D9/#E2601B/' $< > build/dev.svg
 	sips -s format icns -Z 512 build/dev.svg --out $@
 
 # The download of a release. Without a version in its name, `releases/latest/download/Clip.zip` is always the

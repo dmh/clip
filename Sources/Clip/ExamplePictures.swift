@@ -1,5 +1,6 @@
-// The made-up screenshots that are entries in the pictures of `make preview`: a web page as it should look and
-// as it looks now, and a chart. The colors are soft, so that people look at Clip and not at them.
+// The made-up screenshots that are entries in the pictures of `make preview`: the cart of a shop with a wrong
+// total, the test that fails because of it, and a map. They look like what people really copy, not like a
+// design template.
 // Only in debug builds.
 
 #if DEBUG
@@ -13,129 +14,188 @@ func picture(of view: some View) -> CGImage? {
     return renderer.cgImage
 }
 
-struct ExamplePage: View {
-    /// In the finished page, all cards have the same height.
-    let isFinished: Bool
+/// The total is wrong on purpose: it leaves out the shipping costs. `ExampleTest` finds the same mistake.
+struct ExampleCart: View {
+    private static let items = [
+        ("Wood screws 4 × 40, box of 200", "2", "9.80"),
+        ("Wood glue, waterproof, 750 g", "1", "8.40"),
+        ("Sandpaper P120, 10 sheets", "1", "3.20"),
+    ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            top.frame(height: 262)
-            HStack(alignment: .top, spacing: 16) {
-                card(.forest, "Forest house", "Norway", height: 150)
-                card(.lake, "Lake cabin", "Finland", height: isFinished ? 150 : 96)
-                card(.dunes, "Beach hut", "Denmark", height: isFinished ? 150 : 178)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 22) {
+                Text("CORNER HARDWARE").font(sign(30, .heavy))
+                Spacer()
+                Text("Tools")
+                Text("Screws")
+                Text("Paint")
+                Text("Cart (3)").underline()
             }
-            .padding([.horizontal, .top], 24)
+            .font(sign(18, .medium))
+            .padding(.horizontal, 28)
+            .frame(height: 66)
+            .background(Color(0xFFD200))
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Your cart").font(text(27, .bold)).padding(.bottom, 14)
+                line(2)
+                ForEach(Self.items, id: \.0) { name, count, price in
+                    row(name, count, price)
+                    line(1).opacity(0.2)
+                }
+                row("Shipping", "", "4.90")
+                line(2)
+                row("Total", "", "€21.40").font(text(21, .bold))
+                HStack(spacing: 18) {
+                    Text("Check out").font(text(16, .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 24).padding(.vertical, 12)
+                        .background(.black)
+                    Text("At your door in 2 to 3 days").foregroundStyle(Color(0x5C5C5C))
+                }
+                .padding(.top, 12)
+            }
+            .padding(.horizontal, 28).padding(.top, 22)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color(0x33434C))
-        .frame(width: 640, height: 460)
-        .background(Color(0xFBFCFC))
-    }
-
-    private var top: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 22) {
-                Text("Cabins").font(.system(size: 17, weight: .semibold))
-                Spacer()
-                Text("Places")
-                Text("Journal")
-                Text("Sign in")
-            }
-            .font(.system(size: 12))
-            Text("Quiet places for\na slow weekend").font(.system(size: 32, weight: .semibold))
-                .padding(.top, 26)
-            HStack {
-                Text("Forest, lake or beach?").foregroundStyle(Color(0x8A989F))
-                Spacer()
-                Text("Search").foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 7)
-                    .background(Color(0x6E8592), in: Capsule())
-            }
-            .font(.system(size: 13))
-            .padding(.leading, 16).padding(5)
-            .frame(width: 300)
-            .background(.white, in: Capsule())
-            Spacer()
-        }
-        .padding(.horizontal, 24).padding(.top, 16)
-        .background { Landscape.fog }
-    }
-
-    private func card(
-        _ landscape: Landscape, _ name: String, _ country: String, height: CGFloat
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            landscape
-            VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(.system(size: 13, weight: .medium))
-                Text(country).font(.system(size: 11)).foregroundStyle(Color(0x8A989F))
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(height: height)
+        .font(text(16))
+        .foregroundStyle(.black)
+        .frame(width: 640, height: 430)
         .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(0xE3E9EB)))
+    }
+
+    private func row(_ name: String, _ count: String, _ price: String) -> some View {
+        HStack(spacing: 0) {
+            Text(name)
+            Spacer()
+            Text(count).frame(width: 60, alignment: .trailing)
+            Text(price).monospacedDigit().frame(width: 110, alignment: .trailing)
+        }
+        .padding(.vertical, 9)
+    }
+
+    private func line(_ height: CGFloat) -> some View {
+        Color.black.frame(height: height)
+    }
+
+    private func sign(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        .custom("Avenir Next Condensed", size: size).weight(weight)
+    }
+
+    private func text(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom("Helvetica Neue", size: size).weight(weight)
     }
 }
 
-struct ExampleChart: View {
+/// A terminal with a failed test.
+struct ExampleTest: View {
+    private let gray = Color(0x8B8B8B)
+    private let red = Color(0xFF6B5E)
+    private let green = Color(0x7BC96F)
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Bookings").font(.system(size: 26, weight: .semibold)).foregroundStyle(Color(0x33434C))
-            HStack(alignment: .bottom, spacing: 16) {
-                ForEach([120, 150, 138, 190, 226, 214, 270], id: \.self) { height in
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(height == 270 ? Color(0x8FA5B3) : Color(0xD3DCE1))
-                        .frame(height: height)
-                }
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(Text("~/shop").foregroundStyle(Color(0x6CB6FF))) $ npm test")
+            Text(" ")
+            Text("\(Text("✓").foregroundStyle(green)) adds up the prices")
+            Text("\(Text("✗").foregroundStyle(red)) adds the shipping costs")
+            Text(" ")
+            Text("  expected  \(Text("26.30").foregroundStyle(green))")
+            Text("  received  \(Text("21.40").foregroundStyle(red))")
+            Text(" ")
+            Text("  12   cart.add(\"wood-screws\", 2)").foregroundStyle(gray)
+            Text("  13   cart.ship(\"standard\")").foregroundStyle(gray)
+            Text("\(Text(">").foregroundStyle(red)) 14   expect(cart.total).toBe(26.3)")
+            Text(" ")
+            Text("\(Text("1 failed").foregroundStyle(red)), 1 passed")
+        }
+        .font(.custom("Menlo", size: 17))
+        .foregroundStyle(Color(0xE6E6E6))
+        .padding(24)
+        .frame(width: 600, height: 400, alignment: .topLeading)
+        .background(Color(0x1B1B1B))
+    }
+}
+
+/// A street map with a park and a river. The pin is at the north entrance of the park.
+struct ExampleMap: View {
+    private static let size = CGSize(width: 600, height: 370)
+
+    var body: some View {
+        Canvas { context, _ in
+            context.fill(Path(CGRect(origin: .zero, size: Self.size)), with: .color(Color(0xF2EEE4)))
+            context.stroke(river, with: .color(Color(0x9FD0E3)), lineWidth: 62)
+            context.fill(park, with: .color(Color(0xBFE0A3)))
+            for road in streets { context.stroke(road, with: .color(Color(0xD8D0C0)), lineWidth: 15) }
+            context.stroke(mainRoad, with: .color(Color(0xDDA94B)), lineWidth: 25)
+            for road in streets { context.stroke(road, with: .color(.white), lineWidth: 11) }
+            context.stroke(mainRoad, with: .color(Color(0xFBD98A)), lineWidth: 20)
+            context.draw(
+                Text("North Park").font(.custom("Helvetica Neue", size: 19).weight(.medium))
+                    .foregroundStyle(Color(0x3F7A33)), at: CGPoint(x: 236, y: 282))
+            context.fill(pin, with: .color(Color(0xD93025)))
+            context.fill(
+                Path(ellipseIn: CGRect(x: 238, y: 95, width: 20, height: 20)), with: .color(.white))
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+    }
+
+    private var river: Path {
+        Path {
+            $0.move(to: CGPoint(x: 560, y: -40))
+            $0.addCurve(
+                to: CGPoint(x: 480, y: 210), control1: CGPoint(x: 470, y: 40),
+                control2: CGPoint(x: 540, y: 130))
+            $0.addCurve(
+                to: CGPoint(x: 500, y: 420), control1: CGPoint(x: 440, y: 270),
+                control2: CGPoint(x: 470, y: 340))
+        }
+    }
+
+    private var park: Path {
+        Path {
+            $0.addLines([
+                CGPoint(x: 112, y: 196), CGPoint(x: 376, y: 166), CGPoint(x: 398, y: 400),
+                CGPoint(x: 134, y: 400),
+            ])
+            $0.closeSubpath()
+        }
+    }
+
+    private var mainRoad: Path {
+        Path {
+            $0.move(to: CGPoint(x: -20, y: 206))
+            $0.addCurve(
+                to: CGPoint(x: 620, y: 128), control1: CGPoint(x: 180, y: 190),
+                control2: CGPoint(x: 420, y: 150))
+        }
+    }
+
+    private var streets: [Path] {
+        let ends: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (92, -20, 134, 400), (222, -20, 246, 180), (352, -20, 398, 400), (-20, 92, 470, 44),
+            (-20, 310, 122, 296), (560, 130, 590, 400), (430, 44, 442, 150),
+        ]
+        return ends.map { startX, startY, endX, endY in
+            Path {
+                $0.move(to: CGPoint(x: startX, y: startY))
+                $0.addLine(to: CGPoint(x: endX, y: endY))
             }
         }
-        .padding(30)
-        .frame(width: 600, height: 370, alignment: .bottomLeading)
-        .background(Color(0xFBFCFC))
     }
-}
 
-/// A sky and soft hills in several layers.
-struct Landscape: View {
-    static let fog = Landscape(
-        sky: [0xD5DEE2, 0xEFF2F2], hills: [0xC3CFD5, 0xA3B4BD, 0x8297A3, 0x647C8A], start: 0.4)
-    static let forest = Landscape(
-        sky: [0xDEE7E1, 0xF1F4F0], hills: [0xBFCEC4, 0x9DB2A5, 0x7E9688], start: 2.2)
-    static let lake = Landscape(
-        sky: [0xD9E2E8, 0xEFF3F5], hills: [0xB9C8D2, 0x97ACBA, 0x778FA0], start: 4.1)
-    static let dunes = Landscape(
-        sky: [0xEDE7DE, 0xF7F4EE], hills: [0xDDD2C2, 0xC9BAA6, 0xB0A08B], start: 5.6)
-
-    let sky: [Int]
-    /// The far ones first.
-    let hills: [Int]
-    /// Other numbers give other hills.
-    let start: Double
-
-    var body: some View {
-        Canvas { context, size in
-            context.fill(
-                Path(CGRect(origin: .zero, size: size)),
-                with: .linearGradient(
-                    Gradient(colors: sky.map { Color($0) }), startPoint: .zero,
-                    endPoint: CGPoint(x: 0, y: size.height * 0.7)))
-            for (index, color) in hills.enumerated() {
-                let layer = Double(index)
-                let middle = size.height * (0.5 + 0.44 * layer / Double(hills.count))
-                var path = Path()
-                path.move(to: CGPoint(x: 0, y: size.height))
-                for x in stride(from: 0, through: size.width + 2, by: 2) {
-                    let place = x / size.width * 5 + start + layer * 2.3
-                    let wave = 0.7 * sin(place) + 0.3 * sin(place * 2.3 + 1)
-                    path.addLine(to: CGPoint(x: x, y: middle - wave * size.height * 0.07))
-                }
-                path.addLine(to: CGPoint(x: size.width, y: size.height))
-                context.fill(path, with: .color(Color(color)))
-            }
+    private var pin: Path {
+        Path {
+            $0.move(to: CGPoint(x: 248, y: 178))
+            $0.addCurve(
+                to: CGPoint(x: 214, y: 106), control1: CGPoint(x: 242, y: 150),
+                control2: CGPoint(x: 214, y: 134))
+            $0.addArc(
+                center: CGPoint(x: 248, y: 106), radius: 34, startAngle: .degrees(180),
+                endAngle: .degrees(0), clockwise: false)
+            $0.addCurve(
+                to: CGPoint(x: 248, y: 178), control1: CGPoint(x: 282, y: 134),
+                control2: CGPoint(x: 254, y: 150))
         }
     }
 }
