@@ -62,7 +62,8 @@ final class HistoryPanel {
         releaseTimer?.invalidate()
         releaseTimer = nil
         // macOS gives the keyboard to the prompts window next when it is open, also when the user typed in another
-        // app. Then the paste would go there too.
+        // app. Then the paste would go there too. An open dialog (`SmallWindow`) doesn't get it, also not when it
+        // had the keyboard before.
         let prompts = NSApp.windows.compactMap { $0 as? PromptsWindow }
         for window in prompts { window.takesKeyboard = window == lastWindow }
         panel?.orderOut(nil)
