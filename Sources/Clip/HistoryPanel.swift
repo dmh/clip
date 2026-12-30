@@ -27,6 +27,8 @@ final class HistoryPanel {
             model.picker.move(by: 1)
         } else {
             oldFavorites = favorites
+            // Left as is: `takesImages` belongs to the moment when the history opens. It is wrong only when the user
+            // clicks into or out of the prompts editor while they hold the modifier keys.
             model.picker = Picker(
                 history: history, favorites: favorites, prompts: prompts,
                 takesImages: !(NSApp.keyWindow is PromptsWindow))
