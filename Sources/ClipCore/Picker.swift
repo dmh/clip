@@ -71,11 +71,12 @@ public struct Picker: Sendable {
     public mutating func toggleFavorite() {
         guard let current else { return }
         favorites.toggle(current)
-        if !favoriteRows.contains(where: { $0.content == current.content }) {
-            favoriteRows.insert(current, at: 0)
+        if list == .favorites {
+            orderFavorites()
+        } else {
+            favoriteRows = favorites.entries
             selection[.favorites] = 0
         }
-        orderFavorites()
     }
 
     /// Moves the selected favorite to the top of its list. It stays selected.

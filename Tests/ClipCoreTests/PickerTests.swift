@@ -78,7 +78,26 @@ private func image(_ byte: UInt8) -> Entry.Content {
     #expect(picker.favorites.entries.map(\.content) == [.text("a"), .text("old")])
 }
 
-@Test func aRemovedFavoriteKeepsItsRowUntilTheWindowCloses() {
+@Test func aFavoriteRemovedInTheHistoryIsGoneFromTheFavorites() {
+    let copies = entries(.text("a"), .text("b"), .text("c"))
+    var picker = Picker(history: copies, favorites: Favorites(entries: copies))
+    picker.show(.favorites)
+    picker.move(by: -1)
+    picker.show(.history)
+    picker.toggleFavorite()
+    picker.show(.favorites)
+    #expect(picker.rows.map(\.content) == [.text("b"), .text("a")])
+    #expect(picker.favorites.entries == picker.rows)
+    // The row that was selected there had the last index, which is gone now.
+    #expect(picker.current?.content == .text("b"))
+
+    // A second press makes it a favorite again.
+    picker.show(.history)
+    picker.toggleFavorite()
+    #expect(picker.favorites.entries == copies)
+}
+
+@Test func aFavoriteRemovedInItsListKeepsItsRow() {
     let favorites = Favorites(entries: entries(.text("a"), .text("b")))
     var picker = Picker(favorites: favorites)
     picker.show(.favorites)
