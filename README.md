@@ -61,10 +61,12 @@ release them to paste.
 | Key | Action |
 |---|---|
 | <kbd>V</kbd> or <kbd>↓</kbd>, <kbd>↑</kbd> | Next row, previous row |
-| <kbd>→</kbd>, <kbd>←</kbd> | Show the favorites, go back to the history |
-| <kbd>F</kbd> | Mark the row to paste several at once, or remove the mark |
-| <kbd>S</kbd> | Add the row to the favorites, or remove it |
-| <kbd>F</kbd> in the favorites | Move the row to the top |
+| <kbd>→</kbd>, <kbd>←</kbd> | Next list, previous list: the history, the favorites and the prompts |
+| <kbd>X</kbd> in the history | Mark the row to paste several at once, or remove the mark |
+| <kbd>S</kbd> in the history or the favorites | Add the row to the favorites, or remove it |
+| <kbd>T</kbd> in the favorites | Move the row to the top |
+| <kbd>E</kbd> in the prompts | Open the editor |
+| <kbd>E</kbd> in the history | Make a prompt from the text |
 | <kbd>C</kbd> | Close without pasting |
 
 The yellow numbers show the paste order: the first row you mark comes first. To copy a screenshot, press
@@ -78,6 +80,36 @@ Favorites stay after a restart, and new copies don't push them out:
     <img src="docs/favorites-light.png" width="560" alt="The favorites: texts and an image with a star, and a large preview of a text with several lines">
   </picture>
 </p>
+
+## Prompts
+
+1. Open the history and press <kbd>←</kbd> once to show your prompts.
+2. Press <kbd>E</kbd> to open the editor, and release the keys. There you write, change and delete prompts.
+3. Press <kbd>Esc</kbd> to save and close the editor. Until then, it stays on top of your other apps.
+
+To paste a prompt, show your prompts again, select one and release the keys, as in the history. To make a prompt from
+a text that you copied, press <kbd>E</kbd> on it in the history.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/prompts-dark.png">
+    <img src="docs/prompts-light.png" width="560" alt="The prompts in the history window: a list of titles, and the text of the selected prompt">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/prompts-editor-dark.png">
+    <img src="docs/prompts-editor-light.png" width="600" alt="The prompts editor: the list on the left, the title and the text of the selected prompt on the right">
+  </picture>
+</p>
+
+In the editor, <kbd>Command</kbd> <kbd>N</kbd> starts a new prompt. Drag a prompt to change the order. The trash button
+deletes it, and <kbd>Command</kbd> <kbd>Z</kbd> brings it back.
+
+## Paste screenshots into an AI chat
+
+1. Press <kbd>Control</kbd> <kbd>Shift</kbd> <kbd>Command</kbd> <kbd>4</kbd> and select an area to copy a screenshot.
+2. Open the history and press <kbd>X</kbd> on each screenshot and text that you want. The yellow numbers show the paste
+   order: the first row you mark comes first.
+3. Release the keys.
 
 ## Menu and updates
 

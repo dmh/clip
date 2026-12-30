@@ -32,7 +32,8 @@ enum Config {
 
     /// Keys in the open history, pressed with `historyModifiers`. macOS keeps some of these for itself:
     /// Tab (switch apps), Esc (Force Quit), D (show or hide the Dock) and Space (search in Finder).
-    static let markKey = (key: kVK_ANSI_F, name: "F")
+    /// All are on the left side, for the hand that holds the modifiers. X and S do the same in Gmail.
+    static let markKey = (key: kVK_ANSI_X, name: "X")
     static let favoriteKey = (key: kVK_ANSI_S, name: "S")
     static let topKey = (key: kVK_ANSI_T, name: "T")
     static let editorKey = (key: kVK_ANSI_E, name: "E")
