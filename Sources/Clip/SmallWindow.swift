@@ -16,7 +16,9 @@ class SmallWindow: NSWindow {
             contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered,
             defer: true)
         self.title = title
-        level = .floating  // like the prompts editor, or a dialog could open behind it
+        // Every dialog stays above other apps, also the help and "About": it could open behind the prompts editor, and
+        // Clip has no Dock icon to find a covered window again.
+        level = .floating
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isMovableByWindowBackground = true
