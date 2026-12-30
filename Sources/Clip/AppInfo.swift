@@ -7,7 +7,8 @@ enum AppInfo {
     static let releasedID = "io.github.dmh.clip"
     static let devID = "\(releasedID).dev"
 
-    /// Also names the favorites folder, the temporary files and the log, so the two never share them.
+    /// Also names the folder of the favorites and prompts, the temporary files and the log, so the two never share
+    /// them.
     static let id = Bundle.main.bundleIdentifier ?? releasedID
     static let isDev = id == devID
     static let name = isDev ? "Clip Dev" : "Clip"

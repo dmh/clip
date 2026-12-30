@@ -5,7 +5,7 @@ import Testing
 @testable import Clip
 
 @MainActor
-private func withFolder(_ test: (URL) throws -> Void) throws {
+func withFolder(_ test: (URL) throws -> Void) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "clip-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: folder) }
     try test(folder)
@@ -30,6 +30,25 @@ private func example() -> Favorites {
         next.load()
         #expect(next.favorites.entries.map(\.content) == example().entries.map(\.content))
         #expect(next.favorites.entries.last?.app == "Notes")
+    }
+}
+
+/// Without this, an update would take the favorites of version 0.1.0 for a damaged file.
+@MainActor
+@Test func favoritesOfTheFirstVersionAreRead() throws {
+    struct OldEntry: Encodable {
+        let id = UUID()
+        let content = Entry.Content.text("old")
+        let date = Date.now
+        let app = "Notes"
+    }
+    try withFolder { folder in
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try PropertyListEncoder().encode([OldEntry()]).write(to: folder.appending(path: "favorites.plist"))
+        let store = FavoritesStore(folder: folder)
+        store.load()
+        #expect(store.favorites.entries.map(\.content) == [.text("old")])
+        #expect(store.favorites.entries.first?.app == "Notes")
     }
 }
 

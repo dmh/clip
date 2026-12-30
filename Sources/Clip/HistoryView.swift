@@ -27,8 +27,10 @@ struct HistoryView: View {
                 HStack(spacing: 4) {
                     tab("History", .history)
                     tab("Favorites", .favorites)
+                    tab("Prompts", .prompts)
+                    Spacer()
+                    Text("←  →").font(.system(size: 12)).foregroundStyle(.secondary).padding(.trailing, 8)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top], 8)
                 list
             }
@@ -81,6 +83,7 @@ struct HistoryView: View {
     }
 
     private func star(for entry: Entry) -> String? {
+        guard model.picker.list != .prompts else { return nil }
         if model.picker.favorites.contains(entry) { return "star.fill" }
         return model.picker.list == .favorites ? "star" : nil
     }
@@ -130,12 +133,11 @@ struct HistoryView: View {
     }
 
     private var emptyMessage: String {
-        model.picker.list == .history
-            ? "Nothing copied yet"
-            : """
-            No favorites yet
-            Go back with ←, then press \(Config.favoriteKey.name) on a row
-            """
+        switch model.picker.list {
+        case .history: "Nothing copied yet"
+        case .favorites: "No favorites yet\nGo back with ←, then press \(Config.favoriteKey.name) on a row"
+        case .prompts: "No prompts yet\nPress \(Config.editorKey.name) to write one"
+        }
     }
 
     private var keys: String {
@@ -143,12 +145,15 @@ struct HistoryView: View {
         let isFavorite = current.map(model.picker.favorites.contains) ?? false
         let isMarked = current.flatMap(model.picker.number) != nil
         let star = "\(Config.favoriteKey.name) \(isFavorite ? "unstar" : "star")"
-        let mark = Config.markKey.name
-        let own =
-            model.picker.list == .history
-            ? ["\(mark) \(isMarked ? "unmark" : "mark")", star, "→ favorites"]
-            : ["\(mark) move to top", star, "← history"]
-        return (["V or ↓ next", "↑ previous"] + own + ["C cancel"]).joined(separator: ",  ")
+        let mark = "\(Config.markKey.name) \(isMarked ? "unmark" : "mark")"
+        let own: [String] =
+            switch model.picker.list {
+            case .history: [mark, star]
+            case .favorites: [star, "\(Config.topKey.name) move to top"]
+            case .prompts: []
+            }
+        let editor = model.picker.opensEditor ? ["\(Config.editorKey.name) editor"] : []
+        return (["V or ↓ next", "↑ previous"] + own + editor + ["C cancel"]).joined(separator: ",  ")
     }
 }
 
@@ -164,7 +169,7 @@ private struct Row: View {
         HStack(spacing: 10) {
             switch entry.content {
             case .text(let text):
-                Text(firstLine(of: text)).lineLimit(1)
+                Text(entry.title ?? firstLine(of: text) ?? "(only spaces)").lineLimit(1)
             case .image:
                 thumbnailView
                 VStack(alignment: .leading, spacing: 2) {
@@ -208,12 +213,6 @@ private struct Row: View {
         }
         .frame(width: 76, height: 48)
     }
-
-    private func firstLine(of text: String) -> String {
-        let start = text.prefix(1000).split(whereSeparator: \.isNewline)
-            .first { !$0.allSatisfy(\.isWhitespace) }
-        return start.map { $0.trimmingCharacters(in: .whitespaces) } ?? "(only spaces)"
-    }
 }
 
 extension View {
@@ -228,11 +227,13 @@ extension Entry {
     fileprivate var caption: String {
         var parts: [String] = []
         if case .image(_, let width, let height) = content { parts.append("\(width) × \(height)") }
-        let isToday = Calendar.current.isDateInToday(date)
-        parts.append(
-            isToday
-                ? date.formatted(date: .omitted, time: .shortened)
-                : date.formatted(date: .abbreviated, time: .omitted))
+        if let date {
+            let isToday = Calendar.current.isDateInToday(date)
+            parts.append(
+                isToday
+                    ? date.formatted(date: .omitted, time: .shortened)
+                    : date.formatted(date: .abbreviated, time: .omitted))
+        }
         if let app { parts.append(app) }
         return parts.joined(separator: ", ")
     }

@@ -92,8 +92,9 @@ Favorites stay after a restart, and new copies don't push them out:
   </picture>
 </p>
 
-- **Allow Clip to Control Apps…** adds more apps where Clip can paste.
+- **Prompts Editor** opens the window where you write your prompts.
 - **Pause History** saves no copies until you choose it again. The icon is gray then.
+- **Allow Clip to Control Apps…** adds more apps where Clip can paste.
 - **Check for Updates…** shows what changed since your version, and you decide. Clip never updates by itself. All
   changes are in the [changelog](CHANGELOG.md).
 
@@ -115,7 +116,7 @@ such as Rectangle.
 ## Remove it
 
 Turn off "Start at Login" in the menu, quit Clip, and delete `~/Applications/Clip.app`. To remove your favorites
-too, delete `~/Library/Application Support/io.github.dmh.clip`.
+and prompts too, delete `~/Library/Application Support/io.github.dmh.clip`.
 
 ---
 

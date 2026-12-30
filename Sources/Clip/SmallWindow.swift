@@ -10,13 +10,13 @@ class SmallWindow: NSWindow {
     private let isInCorner: Bool
 
     /// Nobody sees the title, but VoiceOver reads it.
-    init(_ title: String, level: NSWindow.Level = .normal, inCorner: Bool = false) {
+    init(_ title: String, inCorner: Bool = false) {
         isInCorner = inCorner
         super.init(
             contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered,
             defer: true)
         self.title = title
-        self.level = level
+        level = .floating  // like the prompts editor, or a dialog could open behind it
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isMovableByWindowBackground = true

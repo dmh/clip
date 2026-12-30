@@ -39,6 +39,46 @@ private func image(_ byte: UInt8) -> Entry.Content {
     #expect(picker.result.map(\.content) == [image(1), image(3), .text("a")])
 }
 
+@Test func theListsGoAroundInBothDirections() {
+    var picker = Picker()
+    picker.moveList(by: -1)
+    #expect(picker.list == .prompts)
+    picker.moveList(by: 1)
+    #expect(picker.list == .history)
+    picker.moveList(by: 1)
+    #expect(picker.list == .favorites)
+}
+
+@Test func thePromptsPasteOnlyTheSelectedRow() {
+    let prompts = Prompts([Prompt(text: "other"), Prompt(title: "Fix", text: "fix it")]).entries
+    var picker = Picker(history: entries(image(1)), prompts: prompts)
+    picker.toggleMark()
+    picker.show(.prompts)
+    picker.move(by: 1)
+    picker.toggleMark()
+    picker.toggleFavorite()
+    #expect(picker.result.map(\.content) == [.text("fix it")])
+    #expect(picker.rows.map { picker.number(of: $0) } == [nil, nil])
+    #expect(picker.favorites.entries.isEmpty)
+    picker.show(.history)
+    #expect(picker.result.map(\.content) == [image(1)])
+}
+
+@Test func theEditorTakesNoImageAndNoFavorite() {
+    let copies = entries(.text("a"), image(1))
+    var picker = Picker(history: copies, favorites: Favorites(entries: copies))
+    #expect(!picker.opensEditor)
+    picker.move(by: 1)
+    #expect(picker.opensEditor)
+    picker.show(.favorites)
+    picker.move(by: 1)
+    #expect(picker.current?.content == .text("a"))
+    #expect(!picker.opensEditor)
+    // Without any prompt, it opens for the first one.
+    picker.show(.prompts)
+    #expect(picker.opensEditor)
+}
+
 @Test func theFavoritesPasteOnlyTheSelectedRow() {
     let shared = entries(.text("b"), .text("a"))
     var picker = Picker(history: shared, favorites: Favorites(entries: shared))
@@ -119,7 +159,7 @@ private func image(_ byte: UInt8) -> Entry.Content {
 
 @Test func emptyListsPasteNothing() {
     var picker = Picker()
-    for list in [Picker.List.history, .favorites] {
+    for list in Picker.List.allCases {
         picker.show(list)
         picker.move(by: 1)
         picker.toggleMark()

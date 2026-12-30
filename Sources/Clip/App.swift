@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var icon: NSStatusItem?
     private let clipboard = Clipboard()
     private let favorites = FavoritesStore()
+    private let prompts = PromptsStore()
+    private lazy var promptsWindow = PromptsWindow(prompts)
     private let panel = HistoryPanel()
     private let about = SmallWindow("About \(AppInfo.name)")
     private let help = SmallWindow("How Clip Works")
@@ -27,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         icon.menu = menu
         self.icon = icon
 
+        NSApp.mainMenu = Self.hiddenMenu()
         WindowMover.start()
         WindowShortcuts.start()
 
@@ -34,18 +37,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ImageFiles.removeAll()
         clipboard.start()
         favorites.load()
-        HotKeys.add(Config.historyShortcut) { [clipboard, favorites, panel] in
+        prompts.load()
+        HotKeys.add(Config.historyShortcut) { [clipboard, favorites, prompts, panel] in
             clipboard.check()
             panel.press(
                 history: clipboard.history.entries, favorites: favorites.favorites,
+                prompts: prompts.prompts.entries,
                 thumbnails: clipboard.thumbnails.merging(favorites.thumbnails) { new, _ in new })
         }
         panel.onFavorites = { [favorites] in favorites.save($0, thumbnails: $1) }
+        panel.onEditor = { [weak self] in self?.promptsWindow.open($0) }
         panel.onChoose = { [clipboard] entries in
+            // The prompts window has the keyboard while another app stays in front. It takes only texts.
+            let window = NSApp.keyWindow
+            let entries = window == nil ? entries : entries.filter { !$0.isImage }
             let pastes = pastes(for: entries)
             guard let first = pastes.first else { return }
             clipboard.put(first)
-            let front = NSWorkspace.shared.frontmostApplication
+            let front = window == nil ? NSWorkspace.shared.frontmostApplication : .current
             guard Permission.controls(front) else {
                 Permission.request(for: front)
                 return
@@ -53,11 +62,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task {
                 // The app in front needs a moment to get the keyboard back from the history window.
                 try? await Task.sleep(for: .milliseconds(50))
-                Clipboard.pressPaste()
+                Clipboard.pressPaste(in: window)
                 for paste in pastes.dropFirst() {
                     try? await Task.sleep(for: .seconds(Config.pasteInterval))
                     clipboard.put(paste)
-                    Clipboard.pressPaste()
+                    Clipboard.pressPaste(in: window)
                 }
                 log.notice("pasted \(entries.count) entries in \(pastes.count) steps")
             }
@@ -81,28 +90,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        if !Permission.controls(nil) {
+        fill(menu, reach: Permission.reach, readsClipboard: Permission.clipboard)
+    }
+
+    /// Without the two permissions Clip can't paste or remember anything, so a missing one comes first. When it can
+    /// already paste in some apps, more apps are only a setting.
+    func fill(_ menu: NSMenu, reach: Permission.Reach, readsClipboard: Bool) {
+        func addControl() {
             add("Allow \(AppInfo.name) to Control Apps…", #selector(requestControl), to: menu)
         }
-        if !Permission.clipboard {
-            add("Allow Clipboard Access…", #selector(openClipboardAccess), to: menu)
-        }
+        menu.removeAllItems()
+        if reach == .noApp { addControl() }
+        if !readsClipboard { add("Allow Clipboard Access…", #selector(openClipboardAccess), to: menu) }
         if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+        add("Prompts Editor", #selector(openEditor), to: menu)
         add("Pause History", #selector(togglePause), to: menu).state = clipboard.paused ? .on : .off
         add("Clear History", #selector(clearHistory), to: menu)
         menu.addItem(.separator())
         add("Start at Login", #selector(toggleLogin), to: menu).state = StartAtLogin.isOn ? .on : .off
         add("Window Shortcuts", #selector(toggleWindowShortcuts), to: menu).state =
             WindowShortcuts.isOn ? .on : .off
+        if reach == .someApps { addControl() }
         menu.addItem(.separator())
-        add("About \(AppInfo.name)", #selector(showAbout), to: menu)
         add("How Clip Works", #selector(showHelp), to: menu)
         // An update would install the released Clip next to Clip Dev.
         if !AppInfo.isDev { add("Check for Updates…", #selector(checkForUpdates), to: menu) }
+        add("About \(AppInfo.name)", #selector(showAbout), to: menu)
+        menu.addItem(.separator())
         menu.addItem(
             withTitle: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate),
             keyEquivalent: "q")
+    }
+
+    /// Nobody sees it, but without it macOS ignores these keys in the windows of Clip. Cmd+Q isn't here: people
+    /// press it to close a window, and it would quit Clip.
+    private static func hiddenMenu() -> NSMenu {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
+        edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
+        return menu
     }
 
     private static func menuIcon() -> NSImage? {
@@ -135,6 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func requestControl() { Permission.request() }
     @objc private func openClipboardAccess() { Permission.openSettings("Privacy_Pasteboard") }
+    @objc private func openEditor() { promptsWindow.open() }
     @objc private func clearHistory() { clipboard.clear() }
     @objc private func toggleWindowShortcuts() { WindowShortcuts.set(!WindowShortcuts.isOn) }
     @objc private func toggleLogin() { StartAtLogin.set(!StartAtLogin.isOn) }

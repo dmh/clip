@@ -17,7 +17,7 @@ final class Updater {
         return URLSession(configuration: settings)
     }()
 
-    private let window = SmallWindow("Clip Update", level: .floating)
+    private let window = SmallWindow("Clip Update")
     private var search: Task<Void, Never>?
     private var isUpdating = false
 
@@ -165,7 +165,7 @@ struct UpdateView: View {
             title: "Clip \(version) is available",
             text: """
                 You have version \(installed). Clip quits for a moment to update. After that, the history is \
-                empty. Your favorites stay.
+                empty. Your favorites and prompts stay.
                 """, isBusy: false, changes: changes, choices: choices)
     }
 

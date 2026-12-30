@@ -21,10 +21,11 @@ struct HelpView: View {
                 table([
                     (["V", "↓"], "Next row"),
                     (["↑"], "Previous row"),
-                    (["←", "→"], "Show the history or the favorites"),
+                    (["←", "→"], "Show the history, the favorites or the prompts"),
                     ([Config.markKey.name], "Mark the row to paste several at once, or remove the mark"),
                     ([Config.favoriteKey.name], "Add the row to the favorites, or remove it"),
-                    ([Config.markKey.name], "In the favorites: move the row to the top"),
+                    ([Config.topKey.name], "In the favorites: move the row to the top"),
+                    ([Config.editorKey.name], "Edit the prompt, or make one from a text in the history"),
                     (["C"], "Close without pasting"),
                 ])
                 Text("The yellow numbers show the paste order: the first row you mark comes first.")
@@ -37,8 +38,8 @@ struct HelpView: View {
                     """)
                 Text(
                     """
-                    Favorites stay. Clip saves them on this Mac without encryption, so don't add \
-                    passwords.
+                    Favorites and prompts stay. Clip saves them on this Mac without encryption, so \
+                    don't add passwords.
                     """)
                 Text(
                     """

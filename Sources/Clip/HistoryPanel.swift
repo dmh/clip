@@ -1,6 +1,8 @@
 // The history window and its keys. `press` is the shortcut: it opens the window, then goes down one
 // row per press. When the modifier keys are up again, `onChoose` gets the entries to paste.
 // `onFavorites` gets the favorites when the window closes, if they changed.
+// `onEditor` opens the prompts editor with the selected row, if there is one. This window is closed then: nobody can
+// type while they hold the modifier keys, so the editor is a window of its own (`PromptsWindow`).
 
 import AppKit
 import Carbon.HIToolbox
@@ -10,17 +12,22 @@ import ClipCore
 final class HistoryPanel {
     var onChoose: ([Entry]) -> Void = { _ in }
     var onFavorites: (Favorites, _ thumbnails: [Entry.ID: CGImage]) -> Void = { _, _ in }
+    var onEditor: (Entry?) -> Void = { _ in }
     private let model = HistoryModel()
     private var panel: KeyPanel?
     private var releaseTimer: Timer?
     private var oldFavorites = Favorites()
+    /// The window of Clip that had the keyboard before. Usually nil: the user types in another app.
+    private weak var lastWindow: NSWindow?
 
-    func press(history: [Entry], favorites: Favorites, thumbnails: [Entry.ID: CGImage]) {
+    func press(
+        history: [Entry], favorites: Favorites, prompts: [Entry], thumbnails: [Entry.ID: CGImage]
+    ) {
         if panel != nil {
             model.picker.move(by: 1)
         } else {
             oldFavorites = favorites
-            model.picker = Picker(history: history, favorites: favorites)
+            model.picker = Picker(history: history, favorites: favorites, prompts: prompts)
             model.thumbnails = thumbnails
             open()
         }
@@ -35,6 +42,7 @@ final class HistoryPanel {
             panel.setFrameOrigin(
                 CGPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2))
         }
+        lastWindow = NSApp.keyWindow
         panel.orderFrontRegardless()
         panel.makeKey()
         self.panel = panel
@@ -53,7 +61,12 @@ final class HistoryPanel {
     private func close() {
         releaseTimer?.invalidate()
         releaseTimer = nil
+        // macOS gives the keyboard to the prompts window next when it is open, also when the user typed in another
+        // app. Then the paste would go there too.
+        let prompts = NSApp.windows.compactMap { $0 as? PromptsWindow }
+        for window in prompts { window.takesKeyboard = window == lastWindow }
         panel?.orderOut(nil)
+        for window in prompts { window.takesKeyboard = true }
         panel = nil
         if model.picker.favorites != oldFavorites {
             onFavorites(model.picker.favorites, model.thumbnails)
@@ -68,15 +81,23 @@ final class HistoryPanel {
         if !result.isEmpty { onChoose(result) }
     }
 
+    private func openEditor() {
+        guard model.picker.opensEditor else { return }
+        let row = model.picker.current
+        close()
+        onEditor(row)
+    }
+
     private func handle(key: Int) -> Bool {
         switch key {
         case kVK_DownArrow: model.picker.move(by: 1)
         case kVK_UpArrow: model.picker.move(by: -1)
-        case kVK_LeftArrow: model.picker.show(.history)
-        case kVK_RightArrow: model.picker.show(.favorites)
-        case Config.markKey.key where model.picker.list == .favorites: model.picker.moveToTop()
+        case kVK_LeftArrow: model.picker.moveList(by: -1)
+        case kVK_RightArrow: model.picker.moveList(by: 1)
         case Config.markKey.key: model.picker.toggleMark()
         case Config.favoriteKey.key: model.picker.toggleFavorite()
+        case Config.topKey.key: model.picker.moveToTop()
+        case Config.editorKey.key: openEditor()
         case kVK_Return, kVK_ANSI_KeypadEnter: choose()
         // Opt+Cmd+Esc is Force Quit in macOS, so C closes the window too.
         case kVK_ANSI_C, kVK_Escape: close()

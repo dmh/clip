@@ -10,6 +10,11 @@ import SwiftUI
 
 @MainActor
 enum Permission {
+    /// The apps that Clip may control.
+    enum Reach {
+        case noApp, someApps, everyApp
+    }
+
     private static let window = PermissionWindow()
 
     // Looked up by name, so Clip also builds with Command Line Tools older than 27.3.
@@ -17,6 +22,8 @@ enum Permission {
     private static let everyApp = constant("kAXTrustedCheckTargetAllApplications")
 
     static var controlsSomeApp: Bool { AXIsProcessTrusted() }
+
+    static var reach: Reach { controls(nil) ? .everyApp : controlsSomeApp ? .someApps : .noApp }
 
     static var clipboard: Bool {
         let access = NSPasteboard.general.accessBehavior
@@ -57,7 +64,7 @@ enum Permission {
 /// the app it asks for, or their first app. When they add more apps, only they know when they are done.
 @MainActor
 final class PermissionWindow {
-    private let window = SmallWindow("Allow \(AppInfo.name)", level: .floating, inCorner: true)
+    private let window = SmallWindow("Allow \(AppInfo.name)", inCorner: true)
     private var check: Task<Void, Never>?
 
     func show(for app: NSRunningApplication?) {

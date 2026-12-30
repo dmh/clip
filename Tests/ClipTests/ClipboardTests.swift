@@ -96,3 +96,20 @@ private func waitForEntries(_ count: Int, in clipboard: Clipboard) async throws 
         #expect(clipboard.history.entries.count == 3)
     }
 }
+
+@MainActor
+private final class PasteCounter: NSTextView {
+    var count = 0
+    override func paste(_ sender: Any?) { count += 1 }
+}
+
+@MainActor
+@Test func aWindowOfClipGetsThePasteWithoutAKey() {
+    let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+    window.isReleasedWhenClosed = false
+    let text = PasteCounter(frame: .zero)
+    window.contentView = text
+    window.makeFirstResponder(text)
+    Clipboard.pressPaste(in: window)
+    #expect(text.count == 1)
+}

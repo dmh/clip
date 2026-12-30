@@ -3,26 +3,34 @@
 // `pastes`: the separate pastes needed for a mix of texts and images.
 
 public struct Picker: Sendable {
-    public enum List: Sendable {
-        case history, favorites
+    public enum List: Int, CaseIterable, Sendable {
+        case history, favorites, prompts
     }
 
     public private(set) var list = List.history
     public private(set) var favorites: Favorites
     private let history: [Entry]
-    /// A removed favorite keeps its row until the window closes, so a second press brings it back.
+    private let prompts: [Entry]
+    /// A favorite that the user removes in this list keeps its row, so a second press brings it back.
     private var favoriteRows: [Entry]
     private var selection: [List: Int] = [:]
     /// Rows of the history, in the order in which the user marked them.
     private var marked: [Entry.ID] = []
 
-    public init(history: [Entry] = [], favorites: Favorites = Favorites()) {
+    public init(history: [Entry] = [], favorites: Favorites = Favorites(), prompts: [Entry] = []) {
         self.history = history
         self.favorites = favorites
+        self.prompts = prompts
         favoriteRows = favorites.entries
     }
 
-    public var rows: [Entry] { list == .history ? history : favoriteRows }
+    public var rows: [Entry] {
+        switch list {
+        case .history: history
+        case .favorites: favoriteRows
+        case .prompts: prompts
+        }
+    }
 
     public var selected: Int { selection[list, default: 0] }
 
@@ -30,7 +38,17 @@ public struct Picker: Sendable {
         rows.indices.contains(selected) ? rows[selected] : nil
     }
 
-    /// The marked rows of the shown list, in the paste order. The favorites have none.
+    /// The prompts editor takes a prompt or a text of the history, but no image and no favorite. In the prompts, it
+    /// also opens without a row.
+    public var opensEditor: Bool {
+        switch list {
+        case .history: current?.isImage == false
+        case .favorites: false
+        case .prompts: true
+        }
+    }
+
+    /// The marked rows of the shown list, in the paste order. The favorites and the prompts have none.
     public var markedRows: [Entry] {
         list == .history ? marked.compactMap { id in history.first { $0.id == id } } : []
     }
@@ -47,6 +65,12 @@ public struct Picker: Sendable {
 
     public mutating func show(_ list: List) {
         self.list = list
+    }
+
+    /// Goes around, so one step back from the history shows the prompts.
+    public mutating func moveList(by step: Int) {
+        let count = List.allCases.count
+        list = List(rawValue: (list.rawValue + step + count) % count) ?? list
     }
 
     public mutating func move(by step: Int) {
@@ -68,8 +92,9 @@ public struct Picker: Sendable {
         }
     }
 
+    /// A prompt can't be a favorite: both lists stay anyway.
     public mutating func toggleFavorite() {
-        guard let current else { return }
+        guard list != .prompts, let current else { return }
         favorites.toggle(current)
         if list == .favorites {
             orderFavorites()

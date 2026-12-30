@@ -1,4 +1,4 @@
-// `Entry`: one copied text or image.
+// `Entry`: one copied text or image, or a prompt (see `Prompts`).
 // `History`: the copies, newest first, within the limits. Only in memory: a file with everything that the user
 // copies would be the biggest risk of this app.
 // `Favorites`: the entries that the user keeps, newest first. `FavoritesStore` saves them.
@@ -13,13 +13,27 @@ public struct Entry: Identifiable, Equatable, Codable, Sendable {
 
     public let id: UUID
     public let content: Content
-    public let date: Date
+    /// When it was copied. Nil for a prompt.
+    public let date: Date?
     /// The app that was in front.
     public let app: String?
+    /// Only a prompt has one.
+    public let title: String?
 
     public var isImage: Bool {
         if case .image = content { true } else { false }
     }
+}
+
+/// The first line that isn't blank. Nil when there is none near the start.
+public func firstLine(of text: String) -> String? {
+    text.prefix(1000).split(whereSeparator: \.isNewline)
+        .first { !$0.isBlank }
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+}
+
+extension StringProtocol {
+    var isBlank: Bool { allSatisfy(\.isWhitespace) }
 }
 
 public struct Limits: Sendable {
@@ -44,7 +58,7 @@ public struct History: Sendable {
 
     @discardableResult
     public mutating func add(_ content: Entry.Content, date: Date, app: String?) -> Entry.ID {
-        let entry = Entry(id: UUID(), content: content, date: date, app: app)
+        let entry = Entry(id: UUID(), content: content, date: date, app: app, title: nil)
         entries.removeAll { $0.content == content }
         entries.insert(entry, at: 0)
         removeOldest()

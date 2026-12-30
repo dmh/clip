@@ -17,6 +17,8 @@ func writePreview(to folder: String) async throws {
         let screenshots = Screenshots(folder: folder, end: "-\(name).png", look: look)
         try await screenshots.save("history", exampleHistory())
         try await screenshots.save("favorites", exampleFavorites())
+        try await screenshots.save("prompts", examplePicker())
+        try await screenshots.saveEditor("prompts-editor")
         try await screenshots.save(
             "allow", PermissionView(app: nil, place: "~/Applications/Clip.app", close: {}))
         try await screenshots.save(
@@ -56,10 +58,17 @@ private struct Screenshots {
         try await save(name, window)
     }
 
+    func saveEditor(_ name: String) async throws {
+        let window = ExampleEditor(
+            PromptsStore(Prompts(examplePrompts), folder: .temporaryDirectory.appending(path: "clip-preview")))
+        window.fill()
+        try await save(name, window)
+    }
+
     func saveMenu(_ name: String) async throws {
         let app = AppDelegate()
         nonisolated(unsafe) let menu = NSMenu()  // only used on the main thread
-        app.menuNeedsUpdate(menu)
+        app.fill(menu, reach: .someApps, readsClipboard: true)
         menu.appearance = NSAppearance(named: look)
         menu.items.first { $0.title == "Start at Login" }?.state = .on
         let bottom = place(for: menu.size)
@@ -92,6 +101,7 @@ private struct Screenshots {
     private func save(_ name: String, _ window: NSWindow) async throws {
         window.appearance = NSAppearance(named: look)
         window.setFrameOrigin(place(for: window.frame.size))
+        window.level = .normal
         window.orderBack(nil)
         defer { window.close() }
         try await Task.sleep(for: .seconds(0.5))
@@ -128,6 +138,10 @@ private struct Screenshots {
 /// Looks active without the keyboard: the blue button is only blue in an active window.
 private final class ExampleDialog: SmallWindow {
     // AppKit asks this method. It is not public.
+    @objc func hasKeyAppearance() -> Bool { true }
+}
+
+private final class ExampleEditor: PromptsWindow {
     @objc func hasKeyAppearance() -> Bool { true }
 }
 
@@ -220,6 +234,33 @@ private func exampleFavorites() -> HistoryModel {
     model.picker.show(.favorites)
     return model
 }
+
+@MainActor
+private func examplePicker() -> HistoryModel {
+    let model = HistoryModel()
+    model.picker = Picker(prompts: Prompts(examplePrompts).entries)
+    model.picker.show(.prompts)
+    return model
+}
+
+private let examplePrompts = [
+    Prompt(
+        title: "Fix a failed test",
+        text: """
+            The first picture is the page. The second one is the test that fails.
+
+            1. Find the cause. Don't change anything yet.
+            2. Explain it in two sentences.
+            3. Fix it, and run all tests again.
+
+            Don't change the test.
+            """),
+    Prompt(title: "Review my last change", text: "Review my last change."),
+    Prompt(title: "Explain this error", text: "Explain this error in simple words."),
+    Prompt(title: "Make a plan, no code yet", text: "Make a plan first."),
+    Prompt(title: "Write the missing tests", text: "Write the missing tests."),
+    Prompt(title: "Write a commit message", text: "Write a commit message."),
+]
 
 private let exampleChangelog = """
     ## 1.1.0 (2026-12-28)

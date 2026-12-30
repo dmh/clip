@@ -25,6 +25,11 @@ struct AboutView: View {
                         Link("Source Code", destination: project)
                         Link("Report a Problem", destination: project.appending(path: "issues"))
                     }
+                    // The window stays above other apps, so it would cover the page in the browser.
+                    .environment(\.openURL, OpenURLAction { _ in
+                        close()
+                        return .systemAction
+                    })
                 }
                 .padding(.top, 6)
             }

@@ -34,6 +34,8 @@ enum Config {
     /// Tab (switch apps), Esc (Force Quit), D (show or hide the Dock) and Space (search in Finder).
     static let markKey = (key: kVK_ANSI_F, name: "F")
     static let favoriteKey = (key: kVK_ANSI_S, name: "S")
+    static let topKey = (key: kVK_ANSI_T, name: "T")
+    static let editorKey = (key: kVK_ANSI_E, name: "E")
 
     static let history = Limits(texts: 40, images: 20, imageBytes: 200_000_000)
     static let longestText = 1_000_000

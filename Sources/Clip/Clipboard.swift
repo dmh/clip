@@ -1,5 +1,6 @@
 // `Clipboard` watches for new copies, keeps them in the history, and puts entries back.
-// `Clipboard.pressPaste` sends Cmd+V to the app in front; it needs the Accessibility permission.
+// `Clipboard.pressPaste` sends Cmd+V to the app in front, which needs the Accessibility permission. In a window of
+// Clip, it pastes without a key.
 
 import AppKit
 import Carbon.HIToolbox
@@ -97,7 +98,13 @@ final class Clipboard {
         seen = pasteboard.changeCount
     }
 
-    static func pressPaste() {
+    /// `window` is the window of Clip that has the keyboard. Nil: another app has it.
+    static func pressPaste(in window: NSWindow?) {
+        if let window {
+            // macOS 27.3 drops a key that Clip sends to itself. Only the system log says so: "EventQuarantine: drop".
+            window.firstResponder?.tryToPerform(#selector(NSText.paste), with: nil)
+            return
+        }
         for isDown in [true, false] {
             // The key position, not the letter: Cmd with it is "paste" in non-Latin layouts too.
             let event = CGEvent(
