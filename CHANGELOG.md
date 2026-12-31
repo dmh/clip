@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0 (2026-12-31)
+
+### Changed
+
+- **New keys:** in the history, press X instead of F to mark the texts and images that you want to paste together. In the favorites, press T instead of F to move one to the top.
+- **New icon:** Clip is now a notebook with page markers, also in the menu bar.
+- **How Clip Works** and **About Clip** stay on top of your other apps until you close them.
+
+### New
+
+- **Prompts:** write a text for an AI chat once, and paste it whenever you need it. Open the history, press ← to see your prompts, select one and release the keys.
+- **Prompts Editor** in the menu: write, change and sort your prompts. To make a prompt from a text that you copied, press E on it in the history.
+
+### Fixed
+
+- A favorite that you remove in the history is gone from the favorites at once.
+- If you moved Clip to a folder of your own, an update now replaces it there and doesn't add a second Clip. This works for the updates after 1.0.0.
+
 ## 0.1.0 Beta (2026-12-29)
 
 The first release of Clip, a small, free clipboard history in the macOS menu bar. Install it with the line in the [README](https://github.com/dmh/clip#install): macOS blocks the app when a browser downloads it.
